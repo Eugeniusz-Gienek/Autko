@@ -1,0 +1,226 @@
+package io.github.eugeniusz_gienek.autko;
+
+import android.content.Intent;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import io.github.eugeniusz_gienek.autko.car.Battery;
+import io.github.eugeniusz_gienek.autko.car.Check;
+import io.github.eugeniusz_gienek.autko.car.Finding;
+import io.github.eugeniusz_gienek.autko.car.Judge;
+import io.github.eugeniusz_gienek.autko.car.Level;
+
+/** The answer to "How's my car?", and everything that's in the way of it. */
+final class HomePage extends Page {
+    private CarView car;
+    private TextView headline, words;
+    private LinearLayout rest;
+    private String showing = "";
+
+    HomePage(MainActivity at) {
+        super(at);
+    }
+
+    @Override
+    String title() {
+        return at.getString(R.string.app_name);
+    }
+
+    @Override
+    void build() {
+        car = Look.add(body, new CarView(at), 4);
+        headline = Look.add(body, Look.bold(at, "", 27), 14);
+        headline.setGravity(Gravity.CENTER_HORIZONTAL);
+        words = Look.add(body, Look.body(at, ""), 8);
+        words.setGravity(Gravity.CENTER_HORIZONTAL);
+        // TalkBack reads it by itself when it changes
+        headline.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        rest = Look.add(body, Look.column(at), 0);
+        showing = "";
+        changed();
+    }
+
+    @Override
+    void shown() {
+        changed();
+    }
+
+    @Override
+    void changed() {
+        Session.Phase phase = session.phase;
+        Check check = session.check;
+        // Only if there's really something new, or somebody's finger lands on something else
+        String now = phase + " " + (phase == Session.Phase.CHECKING ? session.step : "") + (phase == Session.Phase.DONE && check != null ? check.time : 0)
+                + (phase == Session.Phase.NO_IGNITION ? session.volts : "") + (phase == Session.Phase.CHOOSE ? session.nearby.size() : "") + session.pretending();
+        if (now.equals(showing)) return;
+        showing = now;
+        rest.removeAllViews();
+        if (session.pretending()) pretending();
+        switch (phase) {
+            case IDLE: case SEARCHING:
+                face(null, true, false, false);
+                say(R.string.searching, at.getString(R.string.searching_text));
+                break;
+            case NO_BLUETOOTH:
+                face(null, false, false, true);
+                say(R.string.no_bluetooth, at.getString(R.string.no_bluetooth_text));
+                button(R.string.try_without, true, () -> at.open(new PretendPage(at)));
+                break;
+            case NEEDS_PERMISSION: permission(); break;
+            case BLUETOOTH_OFF:
+                face(null, false, false, true);
+                say(R.string.bluetooth_off, at.getString(R.string.bluetooth_off_text));
+                button(R.string.bluetooth_on, true, at::switchBluetoothOn);
+                break;
+            case LOCATION_OFF:
+                face(null, false, false, true);
+                say(R.string.location_off, at.getString(R.string.location_off_text));
+                button(R.string.location_on, true, () -> at.go(new Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)));
+                break;
+            case NOT_FOUND: notFound(); break;
+            case CHOOSE:
+                face(null, true, false, false);
+                say(R.string.choose, at.getString(R.string.choose_text));
+                for (Finder.Near near : session.nearby) {
+                    if (near.likely) Look.add(rest, Look.entry(at, R.drawable.ic_plug, R.color.accent, near.name, ChoosePage.strength(at, near), () -> session.choose(near)), 12);
+                }
+                break;
+            case CONNECTING:
+                face(null, true, false, false);
+                say(R.string.connecting, at.getString(R.string.connecting_text, session.adapter));
+                break;
+            case CANT_CONNECT:
+                face(null, true, false, false);
+                say(R.string.cant_connect, at.getString(R.string.cant_connect_text));
+                steps(R.string.cant_connect_1, R.string.cant_connect_2, R.string.cant_connect_3);
+                button(R.string.choose_other, false, () -> at.open(new ChoosePage(at)));
+                break;
+            case NO_ADAPTER:
+                face(null, false, false, true);
+                say(R.string.no_adapter, at.getString(R.string.no_adapter_text, session.adapter));
+                button(R.string.choose_other, true, () -> {
+                    session.forgetAdapter();
+                    at.open(new ChoosePage(at));
+                });
+                button(R.string.again, false, session::again);
+                break;
+            case CHECKING:
+                face(null, false, true, false);
+                switch (session.step) {
+                    case BATTERY: say(R.string.checking_battery, at.getString(R.string.checking_text)); break;
+                    case CAR: say(R.string.checking_car, at.getString(R.string.checking_text)); break;
+                    case CODES: say(R.string.checking_codes, at.getString(R.string.checking_text)); break;
+                    default: say(R.string.checking_values, at.getString(R.string.checking_text));
+                }
+                break;
+            case NO_IGNITION: noIgnition(); break;
+            case DONE:
+                if (check != null) answer(check);
+        }
+    }
+
+    private void face(Level level, boolean searching, boolean thinking, boolean asleep) {
+        car.show(level, searching, thinking, asleep);
+    }
+
+    private void say(int title, CharSequence text) {
+        headline.setText(title);
+        words.setText(text);
+    }
+
+    private void button(int text, boolean important, Runnable what) {
+        Look.add(rest, Look.button(at, text, important, what), rest.getChildCount() == 0 ? 22 : 12);
+    }
+
+    /** What to try, one after the other. */
+    private void steps(int... texts) {
+        LinearLayout card = Look.add(rest, Look.card(at), 20);
+        for (int i = 0; i < texts.length; i++) {
+            LinearLayout row = Look.row(at);
+            row.setGravity(Gravity.TOP);
+            TextView number = Look.bold(at, String.valueOf(i + 1), 18);
+            number.setTextColor(at.getColor(R.color.accent));
+            row.addView(number, new LinearLayout.LayoutParams(Look.dp(at, 28), LinearLayout.LayoutParams.WRAP_CONTENT));
+            row.addView(Look.body(at, at.getString(texts[i])), new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+            Look.add(card, row, i == 0 ? 0 : 14);
+        }
+    }
+
+    private void pretending() {
+        LinearLayout card = Look.add(rest, Look.row(at), 18);
+        card.setBackground(Look.shape(at, R.color.accent_soft, 18));
+        int pad = Look.dp(at, 16);
+        card.setPadding(pad, Look.dp(at, 12), pad, Look.dp(at, 12));
+        card.addView(Look.text(at, at.getString(R.string.pretending), 16, R.color.ink), new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        TextView stop = Look.bold(at, at.getString(R.string.pretending_stop), 17);
+        stop.setTextColor(at.getColor(R.color.accent));
+        stop.setPadding(pad, Look.dp(at, 12), 0, Look.dp(at, 12));
+        stop.setOnClickListener(v -> session.pretend(null));
+        card.addView(stop);
+    }
+
+    private void permission() {
+        face(null, false, false, false);
+        say(R.string.welcome, at.getString(R.string.welcome_text));
+        steps(R.string.welcome_1, R.string.welcome_2, android.os.Build.VERSION.SDK_INT >= 31 ? R.string.welcome_3 : R.string.welcome_3_old);
+        button(at.asked() ? R.string.allow_again : R.string.allow, true, at::allow);
+        button(R.string.try_without, false, () -> at.open(new PretendPage(at)));
+    }
+
+    private void notFound() {
+        face(null, true, false, false);
+        say(R.string.not_found, at.getString(R.string.not_found_text));
+        steps(R.string.not_found_1, R.string.not_found_2, R.string.not_found_3, R.string.not_found_4);
+        button(R.string.choose_list, false, () -> at.open(new ChoosePage(at)));
+        button(R.string.bluetooth_settings, false, () -> at.go(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)));
+        button(R.string.try_without, false, () -> at.open(new PretendPage(at)));
+    }
+
+    private void noIgnition() {
+        face(null, false, true, false);
+        say(R.string.no_ignition, at.getString(R.string.no_ignition_text));
+        steps(R.string.no_ignition_1, R.string.no_ignition_2, R.string.no_ignition_3);
+        if (!Double.isNaN(session.volts)) battery(Battery.of(session.volts, false), session.volts);
+        button(R.string.start_test, false, () -> at.open(new StartPage(at)));
+    }
+
+    private void answer(Check check) {
+        Level level = Judge.level(check, session.findings);
+        face(level, false, false, false);
+        switch (level) {
+            case FINE: say(R.string.level_fine, at.getString(R.string.level_fine_text)); break;
+            case LATER: say(R.string.level_later, at.getString(R.string.level_later_text)); break;
+            case SOON: say(R.string.level_soon, at.getString(R.string.level_soon_text)); break;
+            default: say(R.string.level_stop, at.getString(R.string.level_stop_text));
+        }
+        for (Finding finding : session.findings) {
+            Look.add(rest, Look.entry(at, Look.sign(finding.level), Look.color(finding.level), Words.title(at, finding),
+                    at.getString(R.string.tap_for_more), () -> at.open(new FindingPage(at, finding))), rest.getChildCount() == 0 ? 22 : 12);
+        }
+        battery(check.battery(), check.volts);
+        if (Judge.forgetful(check)) {
+            LinearLayout card = Look.add(rest, Look.card(at), 12);
+            Look.add(card, Look.bold(at, at.getString(R.string.forgetful), 18), 0);
+            Look.add(card, Look.quiet(at, at.getString(R.string.forgetful_text)), 4);
+        }
+        Look.add(rest, Look.button(at, R.string.start_test, true, () -> at.open(new StartPage(at))), 22);
+        Look.add(rest, Look.button(at, R.string.report, false, () -> at.open(new ReportPage(at))), 12);
+        Look.add(rest, Look.button(at, R.string.again, false, session::again), 12);
+        TextView limits = Look.add(rest, Look.quiet(at, at.getString(R.string.limits)), 22);
+        limits.setGravity(Gravity.CENTER_HORIZONTAL);
+    }
+
+    private void battery(Battery battery, double volts) {
+        LinearLayout card = Look.add(rest, Look.card(at), rest.getChildCount() == 0 ? 22 : 12);
+        LinearLayout top = Look.row(at);
+        top.addView(Look.icon(at, R.drawable.ic_battery, Look.color(battery.level), 30));
+        LinearLayout.LayoutParams wide = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+        wide.setMarginStart(Look.dp(at, 16));
+        top.addView(Look.bold(at, at.getString(Words.title(battery)), 18), wide);
+        top.addView(Look.bold(at, Double.isNaN(volts) ? "–" : Look.volts(at, volts), 20));
+        card.addView(top);
+        Look.add(card, Look.quiet(at, at.getString(Words.text(battery))), 8);
+    }
+}

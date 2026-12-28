@@ -1,0 +1,15 @@
+Plug a small Bluetooth adapter (ELM327, OBD2) into your car and open Autko. It finds the adapter, connects, looks at the car and tells you in plain words: everything looks good, a small thing, have it checked soon, or don't drive on.
+
+* Explains fault codes: what it is, how bad it is, what to do about it
+* Starting test: is it the battery, or something else?
+* A report for the mechanic, with the codes, their official names and all values
+* Goes on by itself when something is missing, and says what to do. There's nothing to configure
+* Earlier checks, so you see when a battery gets weaker
+* Live values, recording and connection log for experts
+* Pretend cars, to try it without a car
+
+Autko only reads. It never changes or deletes anything in the car, fault codes included.
+
+No ads, no account, no tracking, no internet permission.
+
+It knows what the car's computers know, and that's mostly the engine. Worn brakes or tyres are not among it, so if the car feels wrong, go to a garage.

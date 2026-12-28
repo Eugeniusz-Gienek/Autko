@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ground">#F6F3EC</color>
+    <color name="card">#FFFFFF</color>
+    <color name="ink">#1D2327</color>
+    <color name="quiet">#55606A</color>
+    <color name="accent">#0B5D66</color>
+    <color name="on_accent">#FFFFFF</color>
+    <color name="accent_soft">#D9EAEA</color>
+    <color name="ripple">#300B5D66</color>
+    <!-- How bad it is -->
+    <color name="fine">#1B7548</color>
+    <color name="fine_soft">#DBF0E3</color>
+    <color name="later">#856000</color>
+    <color name="later_soft">#FAEEC8</color>
+    <color name="soon">#B2450A</color>
+    <color name="soon_soft">#FCE3D2</color>
+    <color name="stop">#B3191E</color>
+    <color name="stop_soft">#FBDADA</color>
+    <!-- The little car -->
+    <color name="car">#0B6A74</color>
+    <color name="car_asleep">#7C8A90</color>
+    <color name="car_dark">#22292D</color>
+    <color name="car_glass">#CFE6EA</color>
+    <color name="car_light">#FFFDF6</color>
+    <color name="car_shadow">#1F1D2327</color>
+    <color name="icon_ground">#0B5D66</color>
+</resources>

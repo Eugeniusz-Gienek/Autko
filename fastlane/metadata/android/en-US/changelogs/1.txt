@@ -1,0 +1,8 @@
+The first version.
+
+* Finds the adapter by itself, looks at the car and says in plain words how it's doing
+* Explains the fault codes and what to do about them
+* Starting test: is it the battery, or something else?
+* A report for the mechanic
+* For experts: live values, a recording of the car, the connection log
+* Pretend cars, to try it without a car

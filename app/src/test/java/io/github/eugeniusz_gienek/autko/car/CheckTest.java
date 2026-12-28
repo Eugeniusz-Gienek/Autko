@@ -1,0 +1,154 @@
+package io.github.eugeniusz_gienek.autko.car;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.util.List;
+import org.junit.Test;
+
+/** From the first question to the verdict, with the pretend car. */
+public class CheckTest {
+    static CodeList codes() throws Exception {
+        File file = new File("src/main/assets/codes.tsv");
+        return new CodeList(new FileInputStream(file.exists() ? file : new File("app/src/main/assets/codes.tsv")));
+    }
+
+    private static Check check(Link link) throws Exception {
+        Elm elm = new Elm(link, new Log());
+        elm.begin();
+        return Check.of(elm, null, step -> { });
+    }
+
+    private static void verdict(PretendCar.Story story, Level level, Battery battery, Trouble... troubles) throws Exception {
+        Check check = check(new PretendCar(story, 0));
+        List<Finding> findings = Judge.findings(check, codes());
+        StringBuilder found = new StringBuilder(), wanted = new StringBuilder();
+        for (Finding finding : findings) found.append(finding.trouble).append(' ');
+        for (Trouble trouble : troubles) wanted.append(trouble).append(' ');
+        assertEquals(story.name(), wanted.toString(), found.toString());
+        assertEquals(story.name(), battery, check.battery());
+        assertEquals(story.name(), level, Judge.level(check, findings));
+        assertEquals("AUTKOTESTCAR00001", check.vin);
+        assertEquals("ELM327 v2.3", check.version);
+        assertTrue(check.values.size() > 15);
+        assertFalse(Judge.forgetful(check));
+    }
+
+    @Test
+    public void verdicts() throws Exception {
+        verdict(PretendCar.Story.HEALTHY, Level.FINE, Battery.FULL);
+        verdict(PretendCar.Story.WEAK_BATTERY, Level.SOON, Battery.LOW);
+        verdict(PretendCar.Story.HARD_START, Level.LATER, Battery.FULL, Trouble.ROTATION);
+        verdict(PretendCar.Story.MISFIRE, Level.SOON, Battery.CHARGING, Trouble.MISFIRE);
+        verdict(PretendCar.Story.SMALL_THING, Level.LATER, Battery.FULL, Trouble.EVAPORATION);
+        verdict(PretendCar.Story.OVERHEATING, Level.STOP, Battery.CHARGING, Trouble.OVERHEATING);
+        verdict(PretendCar.Story.NOT_CHARGING, Level.SOON, Battery.NOT_CHARGING, Trouble.CHARGING);
+        verdict(PretendCar.Story.SEVERAL, Level.SOON, Battery.FULL, Trouble.MISFIRE, Trouble.LEAN, Trouble.NETWORK, Trouble.CATALYST);
+    }
+
+    @Test
+    public void tellsWhichCylinder() throws Exception {
+        Finding misfire = Judge.findings(check(new PretendCar(PretendCar.Story.MISFIRE, 0)), codes()).get(0);
+        assertEquals(2, misfire.cylinder);
+        assertFalse(misfire.once);
+        Check check = new Check();
+        for (String name : new String[] {"P0300", "P0301", "P0303"}) check.codes.add(new Code(name, Code.Kind.PENDING, "7E8"));
+        misfire = Judge.findings(check, codes()).get(0);
+        assertEquals(0, misfire.cylinder);
+        assertTrue(misfire.once);
+        assertEquals(Level.LATER, misfire.level);
+        assertEquals(3, misfire.codes.size());
+    }
+
+    @Test
+    public void freezeFrame() throws Exception {
+        Check check = check(new PretendCar(PretendCar.Story.MISFIRE, 0));
+        assertEquals("P0302", check.frozenCode);
+        assertTrue(check.frozen.containsKey(Value.RPM));
+    }
+
+    @Test
+    public void ignitionOffAndOnLater() throws Exception {
+        PretendCar car = new PretendCar(PretendCar.Story.IGNITION_OFF, 0);
+        Elm elm = new Elm(car, new Log());
+        elm.begin();
+        Check before = Check.before(elm, step -> { });
+        assertEquals(12.6, before.volts, 0.01);
+        for (int i = 0; i < 3; i++) assertThrows(Elm.Silent.class, () -> Check.of(elm, before, step -> { }));
+        assertEquals("AUTKOTESTCAR00001", Check.of(elm, before, step -> { }).vin);
+    }
+
+    @Test
+    public void codesNobodyKnows() throws Exception {
+        Check check = new Check();
+        check.codes.add(new Code("P1234", Code.Kind.STORED, "7E8"));
+        check.codes.add(new Code("P0ABC", Code.Kind.PERMANENT, "7E8"));
+        List<Finding> findings = Judge.findings(check, codes());
+        assertEquals(1, findings.size());
+        assertEquals(Trouble.MAKER, findings.get(0).trouble);
+    }
+
+    @Test
+    public void lightWithoutACode() throws Exception {
+        Check check = new Check();
+        check.lamp = true;
+        assertEquals(Trouble.LAMP_ONLY, Judge.findings(check, codes()).get(0).trouble);
+    }
+
+    @Test
+    public void memoryEmptiedNotLongAgo() {
+        Check check = new Check();
+        check.monitors.putAll(Check.monitors(new Reply("7E8", new int[] {0x41, 1, 0, 0x07, 0xE5, 0xE1})));
+        check.values.put(Value.KM_SINCE_CLEARED, 12.0);
+        assertTrue(Judge.forgetful(check));
+        check.values.put(Value.KM_SINCE_CLEARED, 2000.0);
+        assertFalse(Judge.forgetful(check));
+    }
+
+    @Test
+    public void importantCodesAreInTheRightPlace() throws Exception {
+        CodeList codes = codes();
+        assertTrue(codes.size() > 9000);
+        String[][] known = {{"P0301", "MISFIRE"}, {"P0351", "IGNITION"}, {"P0171", "LEAN"}, {"P0172", "RICH"}, {"P0135", "OXYGEN"}, {"P0420", "CATALYST"},
+                {"P0442", "EVAPORATION"}, {"P0401", "EGR"}, {"P0101", "AIR"}, {"P0122", "THROTTLE"}, {"P2135", "THROTTLE"}, {"P0128", "COOLANT"}, {"P0117", "COOLANT"},
+                {"P0217", "OVERHEATING"}, {"P0480", "FAN"}, {"P0524", "OIL_PRESSURE"}, {"P0520", "OIL"}, {"P0335", "ROTATION"}, {"P0340", "ROTATION"}, {"P0011", "TIMING"},
+                {"P0016", "TIMING"}, {"P0325", "KNOCK"}, {"P0201", "INJECTOR"}, {"P0087", "FUEL"}, {"P0230", "FUEL"}, {"P0299", "TURBO"}, {"P0670", "GLOW"},
+                {"P2002", "SOOT"}, {"P204F", "NITROGEN"}, {"P0505", "IDLE"}, {"P0562", "CHARGING"}, {"P0560", "CHARGING"}, {"P0620", "CHARGING"}, {"P0615", "STARTER"}, {"P0500", "SPEED"},
+                {"P0571", "BRAKE_SWITCH"}, {"C0035", "BRAKES"}, {"C0051", "STEERING"}, {"B0001", "AIRBAG"}, {"P0532", "CLIMATE"}, {"P0700", "GEARBOX"}, {"P0741", "GEARBOX"},
+                {"P0218", "GEARBOX_HOT"}, {"U0100", "NETWORK"}, {"U0121", "BRAKES"}, {"P0606", "COMPUTER"}, {"P0601", "COMPUTER"}, {"P0513", "KEY"}, {"P0A80", "HIGH_VOLTAGE"}, {"P0461", "FUEL_LEVEL"}};
+        for (String[] each : known) assertEquals(each[0] + " " + codes.title(each[0]), each[1], String.valueOf(codes.trouble(each[0])));
+    }
+
+    @Test
+    public void recordingKeepsTheCarAndNotItsNumber() throws Exception {
+        Elm elm = new Elm(new PretendCar(PretendCar.Story.MISFIRE, 0), new Log());
+        elm.begin();
+        elm.greetCar();
+        String file = Recording.record(elm, "test", (done, of) -> { assertTrue(done <= of); return true; });
+        assertFalse("the VIN is in there", file.contains("4155544B4F") || file.contains("4B4F544553"));
+        Check check = check(new Recording(file));
+        assertEquals("00000000000000000", check.vin);
+        assertEquals("P0302", check.frozenCode);
+        assertEquals(Trouble.MISFIRE, Judge.findings(check, codes()).get(0).trouble);
+        assertTrue(check.running);
+    }
+
+    @Test
+    public void hidesTheNumberOnOlderBuses() {
+        assertEquals("486B104902010000003000\r486B104902023030303000\r", Recording.hidden("486B1049020100000031AA\r486B1049020244344750AA\r\r>", false));
+    }
+
+    @Test
+    public void logDoesntSayWhichCar() throws Exception {
+        Log log = new Log();
+        Elm elm = new Elm(new PretendCar(PretendCar.Story.HEALTHY, 0), log);
+        elm.begin();
+        Check.of(elm, null, step -> { });
+        assertTrue(log.text().contains("ATRV → 12.6V"));
+        assertFalse(log.text().contains("4155544B"));
+    }
+}

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ground">#111517</color>
+    <color name="card">#1D2427</color>
+    <color name="ink">#ECEFF0</color>
+    <color name="quiet">#A9B4BA</color>
+    <color name="accent">#7FCBD3</color>
+    <color name="on_accent">#00343A</color>
+    <color name="accent_soft">#17393D</color>
+    <color name="ripple">#407FCBD3</color>
+    <color name="fine">#7ED6A4</color>
+    <color name="fine_soft">#16382A</color>
+    <color name="later">#EFC65C</color>
+    <color name="later_soft">#3B300D</color>
+    <color name="soon">#FFAE7D</color>
+    <color name="soon_soft">#4A2512</color>
+    <color name="stop">#FF9D9B</color>
+    <color name="stop_soft">#521719</color>
+    <color name="car">#5FB4BD</color>
+    <color name="car_asleep">#71808A</color>
+    <color name="car_dark">#14191B</color>
+    <color name="car_glass">#2C4A50</color>
+    <color name="car_light">#FFFDF6</color>
+    <color name="car_shadow">#40000000</color>
+</resources>

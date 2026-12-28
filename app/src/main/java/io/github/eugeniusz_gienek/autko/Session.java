@@ -1,0 +1,490 @@
+package io.github.eugeniusz_gienek.autko;
+
+import android.Manifest;
+import android.annotation.SuppressLint;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothManager;
+import android.content.Context;
+import android.content.pm.PackageManager;
+import android.location.LocationManager;
+import android.os.Build;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.Looper;
+import android.os.SystemClock;
+
+import io.github.eugeniusz_gienek.autko.car.Check;
+import io.github.eugeniusz_gienek.autko.car.CodeList;
+import io.github.eugeniusz_gienek.autko.car.Elm;
+import io.github.eugeniusz_gienek.autko.car.Finding;
+import io.github.eugeniusz_gienek.autko.car.Judge;
+import io.github.eugeniusz_gienek.autko.car.Link;
+import io.github.eugeniusz_gienek.autko.car.Log;
+import io.github.eugeniusz_gienek.autko.car.PretendCar;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * Everything between opening Autko and the answer: it finds the adapter, connects, waits for the ignition and looks at
+ * the car, all by itself. Whatever goes wrong becomes a phase that the screen can explain, and it goes on trying.
+ *
+ * It lives as long as the app, so turning the phone doesn't interrupt anything.
+ */
+final class Session {
+    enum Phase {
+        IDLE,
+        // Something has to be done on the phone first
+        NO_BLUETOOTH, NEEDS_PERMISSION, BLUETOOTH_OFF, LOCATION_OFF,
+        SEARCHING,
+        /** Nothing yet, time for some advice. It goes on searching. */
+        NOT_FOUND,
+        /** Two adapters or more, and nobody knows which one. */
+        CHOOSE,
+        CONNECTING,
+        /** Connecting didn't work. It goes on trying. */
+        CANT_CONNECT,
+        /** It's connected, but whatever that is, it isn't an adapter. */
+        NO_ADAPTER,
+        CHECKING,
+        /** The adapter is fine and the car says nothing. It goes on asking. */
+        NO_IGNITION,
+        DONE
+    }
+
+    /** Something that needs the car for a while: live values, the starting test, a recording. */
+    interface Task {
+        void run(Elm elm) throws IOException;
+    }
+
+    interface Listener {
+        void changed();
+    }
+
+    @SuppressLint("StaticFieldLeak") // The application's context, which stays anyway
+    private static Session only;
+
+    static synchronized Session get(Context context) {
+        if (only == null) only = new Session(context.getApplicationContext());
+        return only;
+    }
+
+    private final Context context;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final Handler worker;
+    private final Store store;
+    final Log log = new Log();
+    private CodeList codes;
+
+    volatile Phase phase = Phase.IDLE;
+    volatile Check.Step step = Check.Step.BATTERY;
+    volatile Check check;
+    volatile List<Finding> findings = Collections.emptyList();
+    /** The battery, as soon as it's known. */
+    volatile double volts = Double.NaN;
+    volatile String adapter = "";
+    volatile List<Finder.Near> nearby = Collections.emptyList();
+    /** Someone is running a Task. */
+    volatile boolean taken;
+    private volatile Finder.Near chosen;
+    private volatile Link link;
+    /** One that isn't ready yet. Closing it ends the waiting. */
+    private volatile Link opening;
+    private Elm elm;
+    /** Goes up when everything that's going on has to end. */
+    private volatile int round;
+    private volatile boolean stopTask;
+    private Listener listener;
+    private final Runnable leave = this::end;
+    private Link pretend;
+
+    private Session(Context context) {
+        this.context = context;
+        store = new Store(context);
+        HandlerThread thread = new HandlerThread("car");
+        thread.start();
+        worker = new Handler(thread.getLooper());
+    }
+
+    void listen(Listener listener) {
+        this.listener = listener;
+        main.removeCallbacks(leave);
+    }
+
+    /**
+     * Nobody looks at Autko any more. After a while the adapter gets its rest, and other apps can have it.
+     *
+     * When Android makes the activity anew, the old one may leave after the new one has come. That doesn't count.
+     */
+    void leave(Listener listener, boolean comesBack) {
+        if (this.listener != listener) return;
+        this.listener = null;
+        if (!comesBack) main.postDelayed(leave, 20000);
+    }
+
+    private void set(Phase phase) {
+        if (this.phase != phase) log.note("– " + phase);
+        this.phase = phase;
+        tell();
+    }
+
+    private void tell() {
+        main.post(() -> {
+            if (listener != null) listener.changed();
+        });
+    }
+
+    boolean pretending() {
+        return pretend != null;
+    }
+
+    PretendCar pretendCar() {
+        return pretend instanceof PretendCar ? (PretendCar) pretend : null;
+    }
+
+    /** Uses a car that isn't there, or the real one again with null. */
+    void pretend(Link car) {
+        end();
+        pretend = car;
+        start();
+    }
+
+    /** The list of codes takes a moment to read, so it stays. */
+    synchronized CodeList codes() {
+        if (codes == null) {
+            try {
+                codes = new CodeList(context.getAssets().open("codes.tsv"));
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+        return codes;
+    }
+
+    Store store() {
+        return store;
+    }
+
+    // ---- From the outside
+
+    /** Opened, or something has changed that it was waiting for. Doesn't disturb if it's busy already. */
+    void start() {
+        switch (phase) {
+            case IDLE: case NO_BLUETOOTH: case NEEDS_PERMISSION: case BLUETOOTH_OFF: case LOCATION_OFF: case NO_ADAPTER:
+                go();
+                break;
+            default:
+        }
+    }
+
+    /** One more look at the car. */
+    void again() {
+        go();
+    }
+
+    private void go() {
+        int mine = ++round;
+        // Before anything else happens the screen shall say what's going on
+        set(link != null ? Phase.CHECKING : Phase.SEARCHING);
+        worker.post(() -> run(mine));
+    }
+
+    void choose(Finder.Near near) {
+        chosen = near;
+        if (phase != Phase.SEARCHING && phase != Phase.NOT_FOUND && phase != Phase.CHOOSE) {
+            end();
+            chosen = near;
+            go();
+        }
+    }
+
+    void forgetAdapter() {
+        store.adapter(null, null);
+        end();
+        start();
+    }
+
+    /** Lets go of everything. */
+    void end() {
+        round++;
+        stopTask = true;
+        chosen = null;
+        Link old = link, half = opening;
+        link = null;
+        if (old != null) old.close();
+        if (half != null) half.close();
+        check = null;
+        findings = Collections.emptyList();
+        volts = Double.NaN;
+        set(Phase.IDLE);
+    }
+
+    /** Does something with the car on the session's thread. Ends with endTask(), or when the connection is lost. */
+    void take(Task task) {
+        int mine = round;
+        stopTask = false;
+        taken = true;
+        worker.post(() -> {
+            try {
+                if (mine == round && elm != null && link != null) task.run(elm);
+            } catch (Elm.Silent e) {
+                // The ignition went off. The next check notices it, too
+                log.note("task: the car is silent");
+            } catch (IOException e) {
+                if (mine == round) lost(e);
+            } finally {
+                taken = false;
+                tell();
+            }
+        });
+    }
+
+    /** If it's still asking the car for a sign of life, a task shouldn't have to wait for that. */
+    void pauseForTask() {
+        if (phase == Phase.NO_IGNITION) round++;
+    }
+
+    void endTask() {
+        stopTask = true;
+    }
+
+    boolean stopped() {
+        return stopTask;
+    }
+
+    // ---- On the session's thread
+
+    /** Waits, but not if it has to end. */
+    private void nap(int mine, long millis) {
+        long end = SystemClock.elapsedRealtime() + millis;
+        while (mine == round && SystemClock.elapsedRealtime() < end) SystemClock.sleep(50);
+    }
+
+    private void lost(IOException e) {
+        log.note("lost: " + e.getMessage());
+        Link old = link;
+        link = null;
+        if (old != null) old.close();
+        int mine = round;
+        main.post(() -> {
+            if (mine == round) go();
+        });
+    }
+
+    private void run(int mine) {
+        if (mine != round) return;
+        try {
+            if (link == null) {
+                Link found = pretend != null ? pretendLink(mine) : connect(mine);
+                if (found == null || mine != round) {
+                    if (found != null) found.close();
+                    return;
+                }
+                link = found;
+                adapter = found.name();
+                elm = new Elm(found, log);
+                set(Phase.CHECKING);
+                elm.begin();
+            }
+            look(mine);
+        } catch (IOException e) {
+            if (mine == round) {
+                nap(mine, 700);
+                if (mine == round) lost(e);
+            }
+        }
+    }
+
+    private Link pretendLink(int mine) {
+        set(Phase.SEARCHING);
+        SystemClock.sleep(900);
+        return mine == round ? pretend : null;
+    }
+
+    private void look(int mine) throws IOException {
+        set(Phase.CHECKING);
+        Check.Progress progress = now -> {
+            step = now;
+            tell();
+        };
+        Check begun = Check.before(elm, progress);
+        begun.adapter = adapter;
+        volts = begun.volts;
+        tell();
+        while (mine == round) {
+            try {
+                Check done = Check.of(elm, begun, progress);
+                if (mine != round) return;
+                findings = Judge.findings(done, codes());
+                volts = done.volts;
+                check = done;
+                store.add(done, findings, pretending());
+                set(Phase.DONE);
+                return;
+            } catch (Elm.Silent e) {
+                if (mine != round) return;
+                set(Phase.NO_IGNITION);
+                nap(mine, 2500);
+                if (mine != round) return;
+                double fresh = elm.volts();
+                if (!Double.isNaN(fresh)) begun.volts = volts = fresh;
+                tell();
+                // A check that got halfway starts from the beginning
+                begun.codes.clear();
+                begun.values.clear();
+            }
+        }
+    }
+
+    static String[] permissions() {
+        return Build.VERSION.SDK_INT >= 31
+                ? new String[] {Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT}
+                : new String[] {Manifest.permission.ACCESS_FINE_LOCATION};
+    }
+
+    private boolean allowed() {
+        for (String permission : permissions()) {
+            if (context.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) return false;
+        }
+        return true;
+    }
+
+    /** What's in the way on the phone, or null. */
+    private Phase obstacle(BluetoothAdapter bluetooth) {
+        if (bluetooth == null) return Phase.NO_BLUETOOTH;
+        if (!allowed()) return Phase.NEEDS_PERMISSION;
+        if (!bluetooth.isEnabled()) return Phase.BLUETOOTH_OFF;
+        if (Build.VERSION.SDK_INT < 31) {
+            // Until Android 11, searching with Bluetooth only works with the location switched on
+            LocationManager location = (LocationManager) context.getSystemService(Context.LOCATION_SERVICE);
+            boolean on = Build.VERSION.SDK_INT >= 28 ? location.isLocationEnabled()
+                    : location.isProviderEnabled(LocationManager.GPS_PROVIDER) || location.isProviderEnabled(LocationManager.NETWORK_PROVIDER);
+            if (!on) return Phase.LOCATION_OFF;
+        }
+        return null;
+    }
+
+    private Link connect(int mine) {
+        BluetoothManager manager = (BluetoothManager) context.getSystemService(Context.BLUETOOTH_SERVICE);
+        BluetoothAdapter bluetooth = manager == null ? null : manager.getAdapter();
+        int failures = 0;
+        boolean old = true;
+        while (mine == round) {
+            Phase obstacle = obstacle(bluetooth);
+            if (obstacle != null) {
+                set(obstacle);
+                return null;
+            }
+            Finder.Near near = find(bluetooth, mine, failures > 0, old);
+            if (near == null) {
+                if (mine != round) return null;
+                continue;
+            }
+            adapter = near.name;
+            if (failures == 0) set(Phase.CONNECTING);
+            log.note("connecting to \"" + near.name + "\"");
+            Link open = null;
+            try {
+                if (near.classic) {
+                    SppLink spp = new SppLink(near.device, near.name);
+                    open = spp;
+                    opening = spp;
+                    spp.open(log);
+                } else {
+                    BleLink ble = new BleLink(context, near.device, near.name, log);
+                    open = ble;
+                    // So that end() can interrupt it
+                    opening = ble;
+                    ble.open();
+                }
+                store.adapter(near.device.getAddress(), near.name);
+                return open;
+            } catch (BleLink.NoAdapter e) {
+                open.close();
+                chosen = null;
+                if (mine == round) set(Phase.NO_ADAPTER);
+                return null;
+            } catch (IOException | SecurityException e) {
+                log.note("not connected: " + e.getMessage());
+                if (open != null) open.close();
+                if (mine != round) return null;
+                if (near.classic && chosen == null) {
+                    // It's paired, but in another car maybe. Trying takes long, so not again and again
+                    old = false;
+                    continue;
+                }
+                failures++;
+                if (failures >= 2) set(Phase.CANT_CONNECT);
+                nap(mine, 1500);
+            } finally {
+                opening = null;
+            }
+        }
+        return null;
+    }
+
+    /** Searches until there's something to connect to. Null if something came in between. */
+    private Finder.Near find(BluetoothAdapter bluetooth, int mine, boolean quietly, boolean old) {
+        if (!quietly) set(Phase.SEARCHING);
+        Finder finder = new Finder(bluetooth, log);
+        String known = store.adapter();
+        long start = SystemClock.elapsedRealtime();
+        List<Finder.Near> paired;
+        try {
+            paired = old ? finder.paired() : new ArrayList<>();
+            finder.start();
+        } catch (SecurityException e) {
+            return null;
+        }
+        try {
+            while (mine == round) {
+                SystemClock.sleep(150);
+                long now = SystemClock.elapsedRealtime(), waited = now - start;
+                List<Finder.Near> seen = finder.seen();
+                List<Finder.Near> all = new ArrayList<>(seen);
+                all.addAll(paired);
+                if (all.size() != nearby.size()) {
+                    nearby = all;
+                    tell();
+                } else {
+                    nearby = all;
+                }
+                Finder.Near wanted = chosen;
+                if (wanted != null) return wanted;
+                List<Finder.Near> likely = new ArrayList<>();
+                for (Finder.Near near : seen) {
+                    if (near.device.getAddress().equals(known)) return near;
+                    if (near.likely) likely.add(near);
+                }
+                // The usual one has a head start
+                if (!likely.isEmpty() && waited > (known == null ? 0 : 5000) && now - oldest(likely) > 1500) {
+                    // Two cars next to each other: the own one is much closer
+                    if (likely.size() == 1 || likely.get(0).strength - likely.get(1).strength > 15) return likely.get(0);
+                    set(Phase.CHOOSE);
+                }
+                // An old one doesn't show itself, one has to try
+                if (likely.isEmpty() && waited > 4000) {
+                    for (Finder.Near near : paired) {
+                        if (near.device.getAddress().equals(known) || paired.size() == 1) return near;
+                    }
+                }
+                if (phase == Phase.SEARCHING && waited > 14000) set(Phase.NOT_FOUND);
+                if (waited % 3000 < 150 && obstacle(bluetooth) != null) return null;
+                if (finder.error() != 0 && waited > 8000) return null;
+            }
+        } catch (SecurityException e) {
+            log.note("no permission: " + e.getMessage());
+        } finally {
+            finder.stop();
+        }
+        return null;
+    }
+
+    private static long oldest(List<Finder.Near> all) {
+        long oldest = Long.MAX_VALUE;
+        for (Finder.Near near : all) oldest = Math.min(oldest, near.since);
+        return oldest;
+    }
+}

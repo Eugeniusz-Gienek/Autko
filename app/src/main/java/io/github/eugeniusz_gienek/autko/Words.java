@@ -1,0 +1,131 @@
+package io.github.eugeniusz_gienek.autko;
+
+import android.content.Context;
+
+import io.github.eugeniusz_gienek.autko.car.Battery;
+import io.github.eugeniusz_gienek.autko.car.Code;
+import io.github.eugeniusz_gienek.autko.car.Finding;
+import io.github.eugeniusz_gienek.autko.car.Level;
+import io.github.eugeniusz_gienek.autko.car.StartTest;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/** Turns what the car side found out into words. */
+final class Words extends TroubleWords {
+    private Words() {
+    }
+
+    static String title(Context c, Finding finding) {
+        String title = c.getString(title(finding.trouble));
+        return finding.cylinder > 0 ? c.getString(R.string.with_cylinder, title, finding.cylinder) : title;
+    }
+
+    static int urgency(Level level) {
+        switch (level) {
+            case FINE: return R.string.level_fine;
+            case LATER: return R.string.urgency_later;
+            case SOON: return R.string.urgency_soon;
+            default: return R.string.urgency_stop;
+        }
+    }
+
+    static int headline(Level level) {
+        switch (level) {
+            case FINE: return R.string.level_fine;
+            case LATER: return R.string.level_later;
+            case SOON: return R.string.level_soon;
+            default: return R.string.level_stop;
+        }
+    }
+
+    static int kind(Code.Kind kind) {
+        switch (kind) {
+            case STORED: return R.string.kind_stored;
+            case PENDING: return R.string.kind_pending;
+            default: return R.string.kind_permanent;
+        }
+    }
+
+    static int title(Battery battery) {
+        switch (battery) {
+            case FULL: return R.string.battery_full;
+            case PARTLY: return R.string.battery_partly;
+            case LOW: return R.string.battery_low;
+            case EMPTY: return R.string.battery_empty;
+            case CHARGING: return R.string.battery_charging;
+            case CHARGING_LITTLE: return R.string.battery_little;
+            case NOT_CHARGING: return R.string.battery_not;
+            case TOO_MUCH: return R.string.battery_much;
+            default: return R.string.battery_unknown;
+        }
+    }
+
+    static int text(Battery battery) {
+        switch (battery) {
+            case FULL: return R.string.battery_full_text;
+            case PARTLY: return R.string.battery_partly_text;
+            case LOW: return R.string.battery_low_text;
+            case EMPTY: return R.string.battery_empty_text;
+            case CHARGING: return R.string.battery_charging_text;
+            case CHARGING_LITTLE: return R.string.battery_little_text;
+            case NOT_CHARGING: return R.string.battery_not_text;
+            case TOO_MUCH: return R.string.battery_much_text;
+            default: return R.string.battery_unknown_text;
+        }
+    }
+
+    /** What a starting test means. */
+    static final class Start {
+        Level level;
+        int title;
+        final List<Integer> texts = new ArrayList<>();
+    }
+
+    static Start start(StartTest test, StartTest.Grade grade) {
+        Start is = new Start();
+        boolean started = test.state() == StartTest.State.STARTED;
+        int tries = test.attempts.size();
+        boolean weak = grade == StartTest.Grade.WEAK || grade == StartTest.Grade.VERY_WEAK;
+        if (!started && tries == 0) {
+            // The starter didn't even try
+            is.level = Level.SOON;
+            is.title = R.string.start_nothing;
+            is.texts.add(test.rest() < 11.8 ? R.string.start_nothing_empty : R.string.start_nothing_text);
+            return is;
+        }
+        if (weak) {
+            is.level = Level.SOON;
+            is.title = grade == StartTest.Grade.WEAK ? R.string.start_weak : R.string.start_very_weak;
+            is.texts.add(test.rest() < 12.2 ? R.string.start_weak_empty : R.string.start_weak_full);
+            is.texts.add(R.string.start_weak_do);
+        } else if (!started || tries > 1) {
+            // The question that Autko was made for
+            is.level = Level.SOON;
+            is.title = R.string.start_not_battery;
+            is.texts.add(R.string.start_not_battery_text);
+            is.texts.add(R.string.start_not_battery_do);
+        } else {
+            is.level = grade == StartTest.Grade.FAIR ? Level.LATER : Level.FINE;
+            is.title = grade == StartTest.Grade.FAIR ? R.string.start_fair : R.string.start_strong;
+            is.texts.add(grade == StartTest.Grade.FAIR ? R.string.start_fair_text
+                    : grade == StartTest.Grade.TOO_QUICK ? R.string.start_quick_text : R.string.start_strong_text);
+        }
+        if (started && test.after() < 13) is.texts.add(R.string.start_no_charge);
+        return is;
+    }
+
+    static List<String[]> numbers(Context c, StartTest test) {
+        List<String[]> rows = new ArrayList<>();
+        Locale locale = Look.locale(c);
+        rows.add(new String[] {c.getString(R.string.number_rest), Look.volts(c, test.rest())});
+        rows.add(new String[] {c.getString(R.string.number_lowest), Double.isNaN(test.lowest()) ? c.getString(R.string.number_unseen) : Look.volts(c, test.lowest())});
+        rows.add(new String[] {c.getString(R.string.number_tries), String.format(locale, "%d", test.attempts.size())});
+        long longest = 0;
+        for (StartTest.Attempt attempt : test.attempts) longest = Math.max(longest, attempt.millis);
+        if (longest > 0) rows.add(new String[] {c.getString(R.string.number_longest), String.format(locale, "%.1f s", longest / 1000.0)});
+        rows.add(new String[] {c.getString(R.string.number_after), Double.isNaN(test.after()) ? c.getString(R.string.number_not_running) : Look.volts(c, test.after())});
+        return rows;
+    }
+}
