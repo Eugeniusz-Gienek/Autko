@@ -17,8 +17,8 @@ None of it goes into Android's cloud backup. Uninstalling Autko removes it.
 The vehicle number is in the report for the mechanic, because mechanics need it for spare parts. If you send the report, it's in
 there. It isn't in the connection log or in a recording of the car.
 
-"See photos on the web" opens your browser with a search for your car's brand, model and year, at DuckDuckGo. Autko itself doesn't go
-online. Its light button uses the lamp only, no pictures are taken.
+"See photos on the web" opens your browser with a search for your car's brand, model and year, at DuckDuckGo, and "Search for one on
+the web" does it with "OBD2 Bluetooth 4.0 ELM327 adapter". Autko itself doesn't go online. Its light button uses the lamp only, no pictures are taken.
 
 Where you are: Autko only looks when you tap "Add where I am" on the roadside page, once, and puts it into the message that you send.
 It doesn't keep it.

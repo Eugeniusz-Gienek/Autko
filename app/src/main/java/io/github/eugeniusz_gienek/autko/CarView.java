@@ -87,13 +87,15 @@ final class CarView extends View {
 
         if (searching) {
             paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(4);
+            paint.setStrokeWidth(3.5f);
             paint.setStrokeCap(Paint.Cap.ROUND);
             for (int i = 0; i < 3; i++) {
                 float at = (now + i / 3f) % 1;
                 paint.setColor(getContext().getColor(R.color.car));
                 paint.setAlpha((int) (200 * (1 - at)));
-                rect.set(120 - 14 - 70 * at, 34 - 14 - 70 * at, 120 + 14 + 70 * at, 34 + 14 + 70 * at);
+                // As far as there's room above the roof
+                float radius = 9 + 22 * at;
+                rect.set(120 - radius, 34 - radius, 120 + radius, 34 + radius);
                 canvas.drawArc(rect, 225, 90, false, paint);
             }
         }

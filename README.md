@@ -38,7 +38,7 @@ No ads, no account, no tracking. It doesn't even have the internet permission.
   at any step. There's a button for the phone's light, and one for photos of your car on the web
 - **Roadside help** if the car can't go on: your insurance's assistance number, tow trucks nearby in your map app, and a message
   to somebody you trust, with your place if you want that
-- **Goes on by itself.** Ignition still off, Bluetooth off, adapter not plugged in: it says what to do, waits and continues.
+- **Goes on by itself.** Ignition still off, Bluetooth off, adapter not plugged in or not even bought yet: it says what to do, waits and continues.
   There's nothing to configure
 - **Earlier checks** stay on the phone with everything that was in them, so you see when a battery gets weaker from month to
   month, and the mechanic can have the report without the adapter

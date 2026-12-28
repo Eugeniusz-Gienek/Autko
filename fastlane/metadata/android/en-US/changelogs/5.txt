@@ -1,0 +1,2 @@
+* While it's searching, Autko now says what to do: plug the adapter in, and it's found by itself
+* "I don't have an adapter": what it is, which one to get, and whether it fits your car

@@ -280,6 +280,42 @@ public class ScreensTest {
         }
     }
 
+    /** Somebody has installed Autko and doesn't know that it takes an adapter, or doesn't have it plugged in. */
+    @Test
+    public void nobodyIsLeftSearching() {
+        for (String tag : new String[] {"en", "pl", "uk"}) {
+            language(tag);
+            Phone.on(() -> session.end());
+            for (boolean first : new boolean[] {true, false}) {
+                for (Session.Phase phase : new Session.Phase[] {Session.Phase.SEARCHING, Session.Phase.NOT_FOUND}) {
+                    Phone.on(() -> {
+                        session.store().adapter(first ? null : "F0:F1:F2:F3:F4:F5", first ? null : "OBD Autko", false);
+                        session.phase = phase;
+                        at.home();
+                        at.open(new HomePage(at));
+                    });
+                    Phone.picture(at, tag + (first ? "-first-" : "-later-") + phase.name().toLowerCase(Locale.ROOT));
+                    assertTrue(Phone.all(at).contains(at.getString(phase == Session.Phase.NOT_FOUND ? R.string.not_found_0
+                            : first ? R.string.searching_first : R.string.searching_text)));
+                    assertEquals(first, Phone.all(at).contains(at.getString(R.string.need)));
+                    if (first && phase == Session.Phase.SEARCHING) {
+                        Phone.tap(at, R.string.need);
+                        assertTrue(Phone.all(at).contains(at.getString(R.string.need_which)));
+                        Phone.picture(at, tag + "-need-1");
+                        Phone.scroll(at, true);
+                        Phone.picture(at, tag + "-need-2");
+                        Phone.on(at::back);
+                    }
+                    Phone.on(at::back);
+                }
+            }
+            Phone.on(() -> {
+                session.store().adapter(null, null, false);
+                session.phase = Session.Phase.IDLE;
+            });
+        }
+    }
+
     /** She speaks one language and the mechanic another. */
     @Test
     public void reportInAnotherLanguage() {

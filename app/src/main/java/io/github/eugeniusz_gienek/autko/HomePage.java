@@ -63,10 +63,14 @@ final class HomePage extends Page {
         switch (phase) {
             case IDLE: case SEARCHING:
                 face(null, true, false, false);
-                say(R.string.searching, at.getString(R.string.searching_text));
+                boolean first = session.store().adapter() == null;
+                say(R.string.searching, at.getString(first ? R.string.searching_first : R.string.searching_text));
                 last();
-                // Who has never had one connected may not know where it goes
-                if (session.store().adapter() == null) button(R.string.socket, false, () -> at.open(new SocketAskPage(at)));
+                // Who has never had one connected may not know where it goes, or that it takes one at all
+                if (first) {
+                    button(R.string.socket, false, () -> at.open(new SocketAskPage(at)));
+                    button(R.string.need, false, () -> at.open(new NeedPage(at)));
+                }
                 break;
             case NO_BLUETOOTH:
                 face(null, false, false, true);
@@ -175,6 +179,7 @@ final class HomePage extends Page {
         say(R.string.welcome, at.getString(R.string.welcome_text));
         steps(R.string.welcome_1, R.string.welcome_2, android.os.Build.VERSION.SDK_INT >= 31 ? R.string.welcome_3 : R.string.welcome_3_old);
         button(at.asked() ? R.string.allow_again : R.string.allow, true, at::allow);
+        button(R.string.need, false, () -> at.open(new NeedPage(at)));
         button(R.string.socket, false, () -> at.open(new SocketAskPage(at)));
         button(R.string.try_without, false, () -> at.open(new PretendPage(at)));
     }
@@ -184,8 +189,9 @@ final class HomePage extends Page {
         say(R.string.not_found, at.getString(R.string.not_found_text));
         button(R.string.search_again, true, session::searchAgain);
         last();
-        steps(R.string.not_found_1, R.string.not_found_2, R.string.not_found_3, R.string.not_found_4);
+        steps(R.string.not_found_0, R.string.not_found_1, R.string.not_found_2, R.string.not_found_3, R.string.not_found_4);
         button(R.string.socket, false, () -> at.open(new SocketAskPage(at)));
+        if (session.store().adapter() == null) button(R.string.need, false, () -> at.open(new NeedPage(at)));
         button(R.string.choose_list, false, () -> at.open(new ChoosePage(at)));
         button(R.string.bluetooth_settings, false, () -> at.go(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)));
         button(R.string.try_without, false, () -> at.open(new PretendPage(at)));
