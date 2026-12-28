@@ -298,6 +298,7 @@
     <string name="battery_unsure_text">Many adapters measure up to 1 V too low, so this doesn\'t have to mean anything bad. As soon as the car is awake, Autko compares it with the car\'s own value.</string>
     <string name="start_unsure">The battery may be weak</string>
     <string name="start_unsure_text">The voltage fell far down, but this adapter may be measuring too low, and this car doesn\'t help to compare. A garage or a multimeter can say for sure.</string>
+    <string name="start_probably_text">The voltage stayed high enough, if this adapter measures as much too low as others of its kind. That\'s very likely, but only the car, a multimeter or a garage can say for sure.</string>
     <string name="start_unsure_tries">The engine also needed several tries or didn\'t start. Tell the garage about it.</string>
     <string name="road">Roadside help</string>
     <string name="road_short">Tow truck nearby, or tell somebody where you are</string>
@@ -330,6 +331,12 @@
     <string name="road_danger">Is somebody hurt or in danger?</string>
     <string name="road_danger_text">Only then is it a case for the emergency number.</string>
     <string name="road_danger_call">Call %1$s</string>
+    <string name="battery_unsure_awake">Many adapters measure up to 1 V too low, and this car doesn\'t tell its own value. So this doesn\'t have to mean anything bad. A multimeter or a garage can say for sure.</string>
+    <string name="battery_probably">The battery is probably fine</string>
+    <string name="battery_probably_text">Adapters of this kind usually measure %1$s too little, so Autko has added that. As soon as the car is awake, it can often confirm it.</string>
+    <string name="battery_probably_awake">Adapters of this kind usually measure %1$s too little, so Autko has added that. This car doesn\'t tell its own value, but a multimeter or a garage can confirm it.</string>
+    <string name="have_multimeter">I have a multimeter</string>
+    <string name="adjust_state_assumed">Assumed for this kind of adapter: %1$s. Autko corrects it by itself if the car says something else.</string>
     <string name="adjust">Adjust the voltage</string>
     <string name="adjust_short">If your multimeter says something else</string>
     <string name="adjust_intro">Measure at the battery, or at the power supply, and set the same number here. Autko remembers it for this adapter. Nothing gets changed in the adapter or in the car.</string>

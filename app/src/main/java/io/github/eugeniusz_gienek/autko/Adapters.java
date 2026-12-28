@@ -21,6 +21,10 @@ final class Adapters {
                     UUID.fromString("6e400002-b5a3-f393-e0a9-e50e24dcca9e")},
     };
 
+    /** Bluetooth's own place for what a device is, and in it: model, hardware, software, maker. */
+    static final UUID ABOUT = uuid("180a");
+    static final UUID[] ABOUT_PARTS = {uuid("2a24"), uuid("2a27"), uuid("2a28"), uuid("2a29")};
+
     private Adapters() {
     }
 

@@ -44,14 +44,49 @@ public class StartTestTest {
         assertEquals(StartTest.Grade.WEAK, run(12.4, 30, 9.2, 20, 13.8, 50).grade(20));
     }
 
+    /** It shows 12.8 V where there are 13.7 V. Nobody shall be told that the engine doesn't run. */
+    @Test
+    public void noticesTheEngineWithAnAdapterThatMeasuresTooLow() {
+        double[][] steps = {{11.7, 30}, {9.6, 10}, {11.5, 5}, {12.8, 60}};
+        for (boolean trusted : new boolean[] {false, true}) {
+            StartTest test = StartTest.with(trusted, 0);
+            long millis = 0;
+            for (double[] step : steps) for (int i = 0; i < step[1]; i++) test.add(millis += 100, step[0]);
+            assertEquals(trusted ? StartTest.State.READY : StartTest.State.STARTED, test.state());
+            StartResult result = StartResult.of(test, 20, trusted, 0);
+            assertEquals(!trusted, result.about);
+            assertEquals(trusted ? 0 : 0.9, result.doubt, 0.001);
+        }
+        // The battery alone, recovering after a try, isn't an engine
+        StartTest test = StartTest.with(false, 0);
+        long millis = 0;
+        for (double[] step : new double[][] {{11.7, 30}, {9.6, 10}, {11.9, 60}}) for (int i = 0; i < step[1]; i++) test.add(millis += 100, step[0]);
+        assertEquals(StartTest.State.READY, test.state());
+    }
+
+    @Test
+    public void startWithTheUsualAdded() {
+        // Shown with 0.9 V more than measured. As good as it looks, or a little weak: nobody knows
+        StartResult result = StartResult.of(run(12.6, 30, 10.2, 10, 12.4, 5, 14.2, 50), 20, false, 0.9);
+        assertEquals(StartTest.Grade.UNSURE, result.grade);
+        assertEquals(0, result.doubt, 0.001);
+        assertTrue(result.about);
+        assertTrue(result.probablyFine());
+        assertEquals(Level.FINE, result.level());
+        // Strong even without
+        assertEquals(StartTest.Grade.STRONG, StartResult.of(run(12.6, 30, 11.1, 10, 12.4, 5, 14.2, 50), 20, false, 0.9).grade);
+        // Weak even with
+        assertEquals(StartTest.Grade.WEAK, StartResult.of(run(12.6, 30, 9.0, 10, 12.4, 5, 14.2, 50), 20, false, 0.9).grade);
+    }
+
     @Test
     public void unsureWithAnAdapterThatNobodyHasCompared() {
         StartTest test = run(11.7, 30, 9.3, 20, 11.5, 5, 13.3, 50);
-        assertEquals(StartTest.Grade.WEAK, StartResult.of(test, 20, true).grade);
-        StartResult result = StartResult.of(test, 20, false);
+        assertEquals(StartTest.Grade.WEAK, StartResult.of(test, 20, true, 0).grade);
+        StartResult result = StartResult.of(test, 20, false, 0);
         assertEquals(StartTest.Grade.UNSURE, result.grade);
         assertEquals(Level.LATER, result.level());
-        assertEquals(StartTest.Grade.VERY_WEAK, StartResult.of(run(11.7, 30, 6.5, 20, 13.3, 50), 20, false).grade);
+        assertEquals(StartTest.Grade.VERY_WEAK, StartResult.of(run(11.7, 30, 6.5, 20, 13.3, 50), 20, false, 0).grade);
         assertEquals(1, result.tries);
         assertEquals(1.9, result.longest, 0.11);
         assertTrue(result.started);

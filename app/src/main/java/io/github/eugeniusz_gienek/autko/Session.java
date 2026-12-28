@@ -95,6 +95,8 @@ final class Session {
     volatile String address;
     /** The adapter's volts have been compared with something better. */
     volatile boolean trusted;
+    /** What has been added to the volts only because such adapters are usually wrong. Doesn't matter if it's trusted. */
+    volatile double assumed;
     /** The newest starting test since Autko has been opened, a pretended one included. */
     volatile StartResult start;
     volatile List<Finder.Near> nearby = Collections.emptyList();
@@ -378,6 +380,8 @@ final class Session {
                 elm.correct(trusted ? correction : 0);
                 set(Phase.CHECKING);
                 elm.begin();
+                assumed = pretending() ? 0 : Correction.assumed(adapter, elm.version());
+                if (!trusted) elm.correct(assumed);
             }
             look(mine);
         } catch (IOException e) {
@@ -402,8 +406,10 @@ final class Session {
             tell();
         };
         Check begun = Check.before(elm, progress);
-        begun.adapter = adapter;
+        String about = address == null ? null : store.about(address);
+        begun.adapter = adapter + (about == null || about.isEmpty() ? "" : ", " + about);
         begun.trusted = trusted;
+        begun.assumed = trusted ? 0 : assumed;
         volts = begun.volts;
         tell();
         while (mine == round) {
@@ -411,6 +417,7 @@ final class Session {
                 Check done = Check.of(elm, begun, progress);
                 if (mine != round) return;
                 compare(done);
+                sensible(done);
                 findings = Judge.findings(done, codes());
                 volts = done.volts;
                 check = done;
@@ -419,11 +426,16 @@ final class Session {
                 return;
             } catch (Elm.Silent e) {
                 if (mine != round) return;
+                sensible(begun);
+                volts = begun.volts;
                 set(Phase.NO_IGNITION);
                 nap(mine, 2500);
                 if (mine != round) return;
                 double fresh = elm.volts();
                 if (!Double.isNaN(fresh)) begun.volts = volts = fresh;
+                // No engine runs in a car that's asleep
+                sensible(begun);
+                volts = begun.volts;
                 tell();
                 // A check that got halfway starts from the beginning
                 begun.codes.clear();
@@ -442,6 +454,17 @@ final class Session {
         elm.correct(learned);
         store.correction(address, learned, false);
         done.trusted = trusted = true;
+        done.assumed = 0;
+    }
+
+    /** This adapter seems to measure better than others of its kind. */
+    private void sensible(Check now) {
+        double before = now.assumed;
+        now.sensible();
+        if (now.assumed == before) return;
+        log.note("nothing to add for this one");
+        assumed = now.assumed;
+        elm.correct(assumed);
     }
 
     /** Somebody with a multimeter knows better. NaN: Autko finds out by itself again. */
@@ -449,7 +472,7 @@ final class Session {
         store.correction(address, volts, !Double.isNaN(volts));
         trusted = !Double.isNaN(volts);
         Elm now = elm;
-        if (now != null) now.correct(trusted ? volts : 0);
+        if (now != null) now.correct(trusted ? volts : assumed);
     }
 
     static String[] permissions() {
@@ -512,7 +535,12 @@ final class Session {
                     open = ble;
                     // So that end() can interrupt it
                     opening = ble;
-                    ble.open();
+                    // Only once, and marked before: if an adapter takes that badly, it won't happen again
+                    String known = store.about(near.device.getAddress());
+                    if (known == null) store.about(near.device.getAddress(), "");
+                    ble.open(known == null);
+                    if (known == null) store.about(near.device.getAddress(), ble.about());
+                    else if (!known.isEmpty()) log.note("it's a " + known);
                     ble.whenLost(() -> dropped(ble));
                 }
                 address = near.device.getAddress();

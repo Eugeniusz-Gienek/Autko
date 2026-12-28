@@ -44,7 +44,8 @@ No ads, no account, no tracking. It doesn't even have the internet permission.
   month, and the mechanic can have the report without the adapter
 - **One adapter, several cars**: they are told apart by their vehicle number (VIN). Each has its own history, and a name if you like
 - **Measures right even if the adapter doesn't.** Many show up to a volt too little, which makes every healthy battery an empty
-  one. Autko compares it with what the car's own computer measures. With a multimeter you can also set it by hand
+  one. Autko compares it with what the car's own computer measures. With a multimeter you can also set it by hand. Until one of
+  them has confirmed it, there's a "≈" in front of the number, and Autko says "probably" instead of raising an alarm
 - Reminds you to take the adapter out. Many fall asleep after a while, but those that don't live off the battery day and night
 - For experts: live values, a recording of everything the car can tell, and the connection log
 - A few pretend cars with different problems, to try it without a car

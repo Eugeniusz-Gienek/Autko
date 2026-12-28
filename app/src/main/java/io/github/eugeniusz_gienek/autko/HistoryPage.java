@@ -80,7 +80,7 @@ final class HistoryPage extends Page {
             if (entry.start != null) {
                 title = at.getString(R.string.start_test);
                 below.append(title(entry)).append("\n").append(at.getString(R.string.number_lowest)).append(": ")
-                        .append(Double.isNaN(entry.start.lowest) ? at.getString(R.string.number_unseen) : Look.volts(at, entry.start.lowest));
+                        .append(Double.isNaN(entry.start.lowest) ? at.getString(R.string.number_unseen) : (entry.start.about ? "≈ " : "") + Look.volts(at, entry.start.lowest));
                 if (!entry.start.started) below.append("\n").append(at.getString(R.string.number_not_running));
             } else {
                 title = title(entry);

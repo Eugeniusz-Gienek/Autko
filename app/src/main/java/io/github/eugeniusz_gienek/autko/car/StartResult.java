@@ -11,8 +11,13 @@ public final class StartResult {
     public int tries;
     public boolean started;
     public StartTest.Grade grade = StartTest.Grade.TOO_QUICK;
+    /** Nobody has compared the adapter with anything yet. */
+    public boolean about;
+    /** By how much it may have been more, then. */
+    public double doubt;
 
-    public static StartResult of(StartTest test, double celsius, boolean trusted) {
+    /** The same two as in Battery.of */
+    public static StartResult of(StartTest test, double celsius, boolean trusted, double assumed) {
         StartResult result = new StartResult();
         result.time = System.currentTimeMillis();
         result.rest = test.rest();
@@ -22,7 +27,13 @@ public final class StartResult {
         for (StartTest.Attempt attempt : test.attempts) result.longest = Math.max(result.longest, attempt.millis / 1000.0);
         result.started = test.state() == StartTest.State.STARTED;
         result.grade = test.grade(celsius);
-        if (!trusted && result.weak() && !weak(StartTest.grade(result.lowest + Correction.USUAL, celsius))) result.grade = StartTest.Grade.UNSURE;
+        if (trusted) return result;
+        result.about = true;
+        result.doubt = Correction.USUAL - assumed;
+        // Bad if the adapter is right, but fine if it's wrong as usual? Then nobody knows
+        StartTest.Grade best = StartTest.grade(result.lowest + result.doubt, celsius);
+        if (weak(best)) result.grade = best;
+        else if (weak(StartTest.grade(result.lowest - assumed, celsius))) result.grade = StartTest.Grade.UNSURE;
         return result;
     }
 
@@ -34,8 +45,13 @@ public final class StartResult {
         return weak(grade);
     }
 
+    /** Fine if this adapter is like others of its kind, which is likely but not certain. */
+    public boolean probablyFine() {
+        return grade == StartTest.Grade.UNSURE && doubt < 0.01;
+    }
+
     public Level level() {
         if (weak() || !started) return Level.SOON;
-        return tries > 1 || grade == StartTest.Grade.FAIR || grade == StartTest.Grade.UNSURE ? Level.LATER : Level.FINE;
+        return tries > 1 || grade == StartTest.Grade.FAIR || grade == StartTest.Grade.UNSURE && !probablyFine() ? Level.LATER : Level.FINE;
     }
 }

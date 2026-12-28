@@ -37,6 +37,8 @@ public final class Check {
     /** How much more the car's own computer measures than the adapter. NaN if it doesn't say. */
     public double offset = Double.NaN;
     public boolean running;
+    /** How much of the volts has only been added because such adapters are usually wrong. Doesn't matter if it's trusted. */
+    public double assumed;
     /** The engine light, or how the car would like it to be. */
     public boolean lamp;
     public final List<Code> codes = new ArrayList<>();
@@ -53,7 +55,14 @@ public final class Check {
     }
 
     public Battery battery() {
-        return Battery.of(volts, running, trusted);
+        return Battery.of(volts, running, trusted, assumed);
+    }
+
+    /** Takes the assumption back if it makes no sense. */
+    public void sensible() {
+        if (trusted || assumed == 0 || Correction.plausible(volts, running)) return;
+        volts -= assumed;
+        assumed = 0;
     }
 
     /** @throws Elm.Silent if only the adapter answered: then there's still the voltage, see before() */

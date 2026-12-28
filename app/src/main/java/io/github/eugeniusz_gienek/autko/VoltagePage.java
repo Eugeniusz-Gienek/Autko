@@ -23,7 +23,7 @@ final class VoltagePage extends Page {
     @Override
     void build() {
         double known = session.store().correction(session.address);
-        correction = Double.isNaN(known) ? 0 : known;
+        correction = Double.isNaN(known) ? session.assumed : known;
         Look.add(body, Look.body(at, at.getString(R.string.adjust_intro)), 6);
         LinearLayout card = Look.add(body, Look.card(at), 18);
         big = Look.add(card, Look.bold(at, "–", 44), 0);
@@ -38,7 +38,7 @@ final class VoltagePage extends Page {
         state = Look.add(body, Look.quiet(at, ""), 14);
         Look.add(body, Look.button(at, R.string.adjust_auto, false, () -> {
             session.correct(Double.NaN);
-            correction = 0;
+            correction = session.assumed;
             show();
         }), 14);
         show();
@@ -57,9 +57,10 @@ final class VoltagePage extends Page {
             small.setText(at.getString(R.string.adjust_raw, Look.volts(at, raw)));
         }
         double known = session.store().correction(session.address);
-        state.setText(Double.isNaN(known) ? at.getString(R.string.adjust_state_none)
-                : at.getString(session.store().byHand(session.address) ? R.string.adjust_state_hand : R.string.adjust_state_car,
-                String.format(Look.locale(at), "%+.1f ", known) + Look.unit(at, "V")));
+        boolean compared = !Double.isNaN(known);
+        String added = String.format(Look.locale(at), "%+.1f ", compared ? known : session.assumed) + Look.unit(at, "V");
+        state.setText(!compared && session.assumed == 0 ? at.getString(R.string.adjust_state_none)
+                : at.getString(!compared ? R.string.adjust_state_assumed : session.store().byHand(session.address) ? R.string.adjust_state_hand : R.string.adjust_state_car, added));
     }
 
     @Override

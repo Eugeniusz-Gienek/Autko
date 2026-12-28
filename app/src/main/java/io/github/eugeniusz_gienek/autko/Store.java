@@ -82,6 +82,15 @@ final class Store {
         settings.edit().putString("adapter", address).putString("adapterName", name).putBoolean("adapterClassic", classic).apply();
     }
 
+    /** What the adapter says about itself, like its model. Null if it hasn't been asked yet, empty if it doesn't say anything. */
+    String about(String address) {
+        return settings.getString("about " + address, null);
+    }
+
+    void about(String address, String about) {
+        settings.edit().putString("about " + address, about).apply();
+    }
+
     /** What has to be added to this adapter's volts, NaN if nobody has compared it yet. */
     double correction(String address) {
         return address == null ? Double.NaN : settings.getFloat("correction " + address, Float.NaN);
@@ -279,6 +288,7 @@ final class Store {
 
     private static JSONObject write(StartResult start) throws JSONException {
         JSONObject one = new JSONObject().put("time", start.time).put("grade", start.grade.name()).put("tries", start.tries).put("started", start.started).put("vin", start.vin);
+        if (start.about) one.put("about", true).put("doubt", start.doubt);
         put(one, "volts", start.rest);
         put(one, "lowest", start.lowest);
         put(one, "after", start.after);
@@ -290,6 +300,7 @@ final class Store {
         JSONObject one = new JSONObject().put("time", check.time).put("level", level.name()).put("running", check.running).put("trusted", check.trusted)
                 .put("lamp", check.lamp).put("adapter", check.adapter).put("version", check.version).put("protocol", check.protocol).put("vin", check.vin);
         put(one, "volts", check.volts);
+        if (check.assumed != 0) one.put("assumed", check.assumed);
         JSONArray codes = new JSONArray();
         for (Code code : check.codes) codes.put(code.name + " " + code.kind + " " + code.from);
         one.put("codes", codes).put("values", write(check.values));
@@ -325,12 +336,15 @@ final class Store {
             start.tries = one.optInt("tries");
             start.started = one.optBoolean("started");
             start.vin = one.optString("vin");
+            start.about = one.optBoolean("about");
+            start.doubt = one.optDouble("doubt", 0);
             return new Entry(start);
         }
         Check check = new Check();
         check.time = one.getLong("time");
         check.running = one.optBoolean("running");
         check.trusted = one.optBoolean("trusted");
+        check.assumed = one.optDouble("assumed", 0);
         check.lamp = one.optBoolean("lamp");
         check.volts = one.optDouble("volts");
         check.adapter = one.optString("adapter");

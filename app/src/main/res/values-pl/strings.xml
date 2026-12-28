@@ -294,6 +294,7 @@
     <string name="battery_unsure_text">Wiele adapterów mierzy nawet o 1 V za mało, więc to nie musi oznaczać nic złego. Gdy tylko auto się obudzi, Autko porówna to z wartością z auta.</string>
     <string name="start_unsure">Akumulator może być słaby</string>
     <string name="start_unsure_text">Napięcie mocno spadło, ale ten adapter może mierzyć za mało, a to auto nie pomaga porównać. Pewność da warsztat albo miernik.</string>
+    <string name="start_probably_text">Napięcie nie spadło za bardzo, jeśli ten adapter mierzy za mało tak jak inne tego typu. To bardzo prawdopodobne, ale pewność da tylko auto, miernik albo warsztat.</string>
     <string name="start_unsure_tries">Silnik potrzebował też kilku prób albo nie odpalił. Powiedz o tym w warsztacie.</string>
     <string name="road">Pomoc drogowa</string>
     <string name="road_short">Laweta w pobliżu albo wiadomość, gdzie jesteś</string>
@@ -326,6 +327,12 @@
     <string name="road_danger">Ktoś jest ranny lub w niebezpieczeństwie?</string>
     <string name="road_danger_text">Tylko wtedy dzwoń na numer alarmowy.</string>
     <string name="road_danger_call">Zadzwoń pod %1$s</string>
+    <string name="battery_unsure_awake">Wiele adapterów mierzy nawet o 1 V za mało, a to auto nie podaje własnej wartości. Nie musi to więc oznaczać nic złego. Pewność da miernik albo warsztat.</string>
+    <string name="battery_probably">Akumulator jest raczej w porządku</string>
+    <string name="battery_probably_text">Takie adaptery zwykle mierzą o %1$s za mało, więc Autko to doliczyło. Gdy auto się obudzi, często samo może to potwierdzić.</string>
+    <string name="battery_probably_awake">Takie adaptery zwykle mierzą o %1$s za mało, więc Autko to doliczyło. To auto nie podaje własnej wartości, ale potwierdzi to miernik albo warsztat.</string>
+    <string name="have_multimeter">Mam miernik</string>
+    <string name="adjust_state_assumed">Przyjęte dla takich adapterów: %1$s. Autko samo to poprawi, jeśli auto poda co innego.</string>
     <string name="adjust">Skoryguj napięcie</string>
     <string name="adjust_short">Jeśli miernik pokazuje co innego</string>
     <string name="adjust_intro">Zmierz na akumulatorze lub zasilaczu i ustaw tutaj tę samą wartość. Autko zapamięta ją dla tego adaptera. W adapterze ani w aucie nic się nie zmienia.</string>

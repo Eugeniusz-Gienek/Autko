@@ -31,7 +31,7 @@ final class Answer {
             Look.add(into, Look.entry(at, Look.sign(finding.level), Look.color(finding.level), Words.title(at, finding),
                     at.getString(R.string.tap_for_more), () -> at.open(new FindingPage(at, check, finding, findings))), into.getChildCount() == 0 ? 22 : 12);
         }
-        battery(at, into, check.battery(), check.volts);
+        battery(at, into, check, false);
         if (Judge.forgetful(check)) {
             LinearLayout card = Look.add(into, Look.card(at), 12);
             Look.add(card, Look.bold(at, at.getString(R.string.forgetful), 18), 0);
@@ -39,19 +39,29 @@ final class Answer {
         }
     }
 
-    static void battery(MainActivity at, LinearLayout into, Battery battery, double volts) {
+    /** @param asleep the car hasn't said anything yet, there's only the adapter */
+    static void battery(MainActivity at, LinearLayout into, Check check, boolean asleep) {
+        Battery battery = check.battery();
+        boolean unsure = battery == Battery.UNSURE, assumed = unsure && check.assumed != 0;
         LinearLayout card = Look.add(into, Look.card(at), into.getChildCount() == 0 ? 22 : 12);
         LinearLayout top = Look.row(at);
-        top.addView(Look.icon(at, R.drawable.ic_battery, battery == Battery.UNSURE || battery == Battery.UNKNOWN ? R.color.quiet : Look.color(battery.level), 30));
+        top.addView(Look.icon(at, R.drawable.ic_battery, assumed ? R.color.fine : unsure || battery == Battery.UNKNOWN ? R.color.quiet : Look.color(battery.level), 30));
         LinearLayout.LayoutParams wide = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
         wide.setMarginStart(Look.dp(at, 16));
-        top.addView(Look.bold(at, at.getString(Words.title(battery)), 18), wide);
-        TextView number = Look.bold(at, Double.isNaN(volts) ? "–" : (battery == Battery.UNSURE ? "≈ " : "") + Look.volts(at, volts), 20);
+        top.addView(Look.bold(at, at.getString(assumed ? R.string.battery_probably : Words.title(battery)), 18), wide);
+        TextView number = Look.bold(at, Double.isNaN(check.volts) ? "–" : (check.trusted ? "" : "≈ ") + Look.volts(at, check.volts), 20);
         LinearLayout.LayoutParams beside = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         beside.setMarginStart(Look.dp(at, 10));
         top.addView(number, beside);
         card.addView(top);
-        Look.add(card, Look.quiet(at, at.getString(Words.text(battery))), 8);
+        String text = assumed ? at.getString(asleep ? R.string.battery_probably_text : R.string.battery_probably_awake, Look.volts(at, check.assumed))
+                : unsure && !asleep ? at.getString(R.string.battery_unsure_awake) : at.getString(Words.text(battery));
+        Look.add(card, Look.quiet(at, text), 8);
+        // Only as long as it's this adapter
+        Session session = Session.get(at);
+        if (unsure && session.connected() && !session.pretending() && (asleep || check == session.check)) {
+            Look.add(card, Look.button(at, R.string.have_multimeter, false, () -> at.open(new VoltagePage(at))), 14);
+        }
     }
 
     static void limits(MainActivity at, LinearLayout into) {

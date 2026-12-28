@@ -43,6 +43,9 @@ public class BluetoothTest {
         assertEquals("OBD Autko", session.adapter);
         assertEquals(Trouble.MISFIRE, session.findings.get(0).trouble);
         assertEquals("AUTKOTESTCAR00001", session.check.vin);
+        // It has been asked what it is, and that's in the report
+        assertEquals("OBD Autko, Pretend adapter V1.0", session.check.adapter);
+        assertEquals("Pretend adapter V1.0", session.store().about(session.address));
 
         // Starting several times, and it's not the battery
         car("hard start");
@@ -137,6 +140,48 @@ public class BluetoothTest {
         assertTrue(String.valueOf(session.phase), session.phase == Session.Phase.SEARCHING || session.phase == Session.Phase.NOT_FOUND);
         car("plug");
         Phone.wait("and back once more", 90, () -> session.phase == Session.Phase.DONE);
+
+        // One that's known for measuring too low, in a car that's asleep: no false alarm, and no promise either
+        Phone.on(() -> session.correct(Double.NaN));
+        car("ignition off");
+        car("error -0.9");
+        car("name IOS-Vlink");
+        Phone.on(session::end);
+        SystemClock.sleep(1500);
+        Phone.on(session::start);
+        Phone.wait("asleep", 90, () -> session.phase == Session.Phase.NO_IGNITION);
+        SystemClock.sleep(500);
+        assertEquals("IOS-Vlink", session.adapter);
+        assertFalse(session.trusted);
+        assertEquals(12.6, session.volts, 0.16);
+        assertTrue(Phone.all(at).contains(at.getString(R.string.battery_probably)));
+        assertTrue(Phone.all(at).contains("≈ " + Look.volts(at, session.volts)));
+        Phone.picture(at, "bluetooth-probably");
+        Phone.tap(at, R.string.have_multimeter);
+        SystemClock.sleep(1500);
+        assertTrue(Phone.all(at).contains(at.getString(R.string.adjust_state_assumed, String.format(Look.locale(at), "%+.1f ", 0.9) + Look.unit(at, "V"))));
+        Phone.picture(at, "bluetooth-assumed");
+        Phone.on(at::home);
+        // And the car confirms it
+        car("key");
+        Phone.wait("confirmed", 60, () -> session.phase == Session.Phase.DONE && session.trusted);
+        assertEquals(12.5, session.check.volts, 0.2);
+        assertEquals(0, session.check.assumed, 0);
+        assertFalse(Phone.all(at).contains("≈"));
+        // The same kind, but this one measures right: 13.5 V in a sleeping car would make no sense
+        Phone.on(() -> session.correct(Double.NaN));
+        car("error 0");
+        car("ignition off");
+        Phone.on(session::end);
+        SystemClock.sleep(1500);
+        Phone.on(session::start);
+        Phone.wait("asleep again", 90, () -> session.phase == Session.Phase.NO_IGNITION);
+        SystemClock.sleep(500);
+        assertEquals(12.6, session.volts, 0.16);
+        assertTrue(Phone.all(at).contains(at.getString(R.string.battery_full)));
+        car("name OBD Autko");
+        car("key");
+        Phone.wait("awake once more", 60, () -> session.phase == Session.Phase.DONE);
 
         // Leaving Autko with the adapter still in the car
         Phone.TEST.getUiAutomation().grantRuntimePermission(Phone.CONTEXT.getPackageName(), android.Manifest.permission.POST_NOTIFICATIONS);

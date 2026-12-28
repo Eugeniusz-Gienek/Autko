@@ -24,6 +24,9 @@ public final class StartTest {
 
     private static final double FALL = 1.0;
 
+    /** By how much the adapter may be measuring too low, if nobody knows. */
+    private final double doubt;
+
     public final List<double[]> curve = new ArrayList<>();
     public final List<Attempt> attempts = new ArrayList<>();
     private final List<Double> quiet = new ArrayList<>();
@@ -33,6 +36,19 @@ public final class StartTest {
     private Attempt now;
     /** The engine was running already. */
     private boolean running;
+
+    public StartTest() {
+        this(0);
+    }
+
+    private StartTest(double doubt) {
+        this.doubt = doubt;
+    }
+
+    /** The same two as in Battery.of */
+    public static StartTest with(boolean trusted, double assumed) {
+        return new StartTest(trusted ? 0 : Correction.USUAL - assumed);
+    }
 
     public State state() {
         return state;
@@ -97,7 +113,8 @@ public final class StartTest {
     }
 
     private boolean charging(double volts) {
-        return volts >= rest + 0.5 && volts >= 12.9;
+        // An adapter that shows too little would never see the engine running, so the jump upwards has to do
+        return volts >= rest + 0.5 && volts + doubt >= 12.9;
     }
 
     private void started(long millis, double volts) {

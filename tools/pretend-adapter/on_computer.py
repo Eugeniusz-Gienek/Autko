@@ -5,7 +5,7 @@
     on_computer.py android-netsim [story]
 
 Lines on the standard input control it: the name of a story, "key" to turn the key, "error -0.9" for an adapter that measures
-that much wrong, "unplug" and "plug".
+that much wrong, "name IOS-Vlink" for another name, "unplug" and "plug".
 """
 import asyncio
 import sys
@@ -38,6 +38,9 @@ async def adapter(car, source, sink):
     commands = Characteristic('2AF1', Characteristic.Properties.WRITE | Characteristic.Properties.WRITE_WITHOUT_RESPONSE,
                               Characteristic.WRITEABLE, CharacteristicValue(write=written))
     device.add_service(Service('18F0', [answers, commands]))
+    # A Vgate iCar Pro S says there what it is
+    device.add_service(Service('180A', [Characteristic(part, Characteristic.Properties.READ, Characteristic.READABLE, said)
+                                        for part, said in (('2A24', b'Pretend adapter\0'), ('2A28', b'V1.0'))]))
     device.on('connection', lambda connection: print('connected', flush=True))
     device.on('disconnection', lambda *_: print('disconnected', flush=True))
     await device.power_on()
@@ -75,6 +78,10 @@ async def main():
                 car.key()
             elif line.startswith('error '):
                 car.error = float(line[6:])
+            elif line.startswith('name '):
+                await device.stop_advertising()
+                device.scan_response_data = bytes(AdvertisingData([(AdvertisingData.COMPLETE_LOCAL_NAME, line[5:].encode())]))
+                await device.start_advertising(auto_restart=True)
             elif line == 'unplug':
                 await device.stop_advertising()
                 for connection in list(device.connections.values()):

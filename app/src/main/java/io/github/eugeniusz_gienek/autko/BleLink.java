@@ -19,7 +19,9 @@ import io.github.eugeniusz_gienek.autko.car.Log;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -45,6 +47,8 @@ final class BleLink extends BluetoothGattCallback implements Link {
     private final StringBuilder incoming = new StringBuilder();
     private BluetoothGattCharacteristic out;
     private int most = 20;
+    private String about = "";
+    private byte[] read;
     /** For somebody who isn't asking anything right now, but wants to know. */
     private volatile Runnable whenLost;
 
@@ -59,8 +63,13 @@ final class BleLink extends BluetoothGattCallback implements Link {
         whenLost = what;
     }
 
-    /** Connects and finds the serial line. */
-    void open() throws IOException {
+    /** What it said about itself, empty if nothing. */
+    String about() {
+        return about;
+    }
+
+    /** Connects and finds the serial line. @param curious whether to ask it what it is, too */
+    void open(boolean curious) throws IOException {
         // "133" is Android's word for "didn't work". The second time it mostly does
         for (int attempt = 1; ; attempt++) {
             synchronized (lock) {
@@ -84,6 +93,7 @@ final class BleLink extends BluetoothGattCallback implements Link {
         start(() -> gatt.requestMtu(185), 3000);
         if (!start(() -> gatt.discoverServices(), 12000)) throw new IOException("no services");
         List<BluetoothGattCharacteristic[]> lines = lines();
+        if (curious) introduce();
         for (BluetoothGattCharacteristic[] line : lines) {
             if (listen(line[0]) && answers(line[1])) {
                 log.note("talking over " + line[1].getUuid());
@@ -126,6 +136,26 @@ final class BleLink extends BluetoothGattCallback implements Link {
             if (!twice) lines.add(new BluetoothGattCharacteristic[] {from, to});
         }
         return lines;
+    }
+
+    /** Model, versions and maker, if it has them. Not the serial number, that's nobody's business. */
+    private void introduce() throws IOException {
+        BluetoothGattService service = gatt.getService(Adapters.ABOUT);
+        if (service == null) return;
+        Set<String> all = new LinkedHashSet<>();
+        for (UUID id : Adapters.ABOUT_PARTS) {
+            BluetoothGattCharacteristic part = service.getCharacteristic(id);
+            if (part == null || (part.getProperties() & BluetoothGattCharacteristic.PROPERTY_READ) == 0) continue;
+            read = null;
+            if (!start(() -> gatt.readCharacteristic(part), 1500)) {
+                log.note("  it doesn't tell " + id);
+                break;
+            }
+            String said = read == null ? "" : new String(read, StandardCharsets.UTF_8).replaceAll("[^\\p{L}\\p{N} ._+/()-]", "").trim();
+            log.note("  " + id + " says \"" + said + "\"");
+            if (!said.isEmpty() && said.length() <= 40) all.add(said);
+        }
+        about = String.join(" ", all);
     }
 
     private static boolean speaks(BluetoothGattCharacteristic c) {
@@ -281,7 +311,19 @@ final class BleLink extends BluetoothGattCallback implements Link {
         done(status);
     }
 
-    // Android 13 and newer calls the first one, everything before it the second one
+    // Android 13 and newer calls the first one of each, everything before it the second one
+    @Override
+    public void onCharacteristicRead(BluetoothGatt gatt, BluetoothGattCharacteristic from, byte[] value, int status) {
+        read = value;
+        done(status);
+    }
+
+    @Override
+    public void onCharacteristicRead(BluetoothGatt gatt, BluetoothGattCharacteristic from, int status) {
+        read = from.getValue();
+        done(status);
+    }
+
     @Override
     public void onCharacteristicChanged(BluetoothGatt gatt, BluetoothGattCharacteristic from, byte[] value) {
         came(value);

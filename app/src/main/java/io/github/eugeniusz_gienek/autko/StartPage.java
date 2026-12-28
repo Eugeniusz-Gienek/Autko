@@ -64,7 +64,8 @@ final class StartPage extends Page {
         // The engine's surroundings are as warm as the battery, if it stood for a while
         if (check != null && !check.running) celsius = check.value(Value.OUTSIDE);
         if (check != null && Double.isNaN(celsius) && !check.running) celsius = check.value(Value.INTAKE_AIR);
-        StartTest test = new StartTest();
+        boolean trusted = session.trusted || session.pretending();
+        StartTest test = StartTest.with(trusted, session.assumed);
         this.test = test;
         now = Double.NaN;
         part = Part.WATCHING;
@@ -133,7 +134,7 @@ final class StartPage extends Page {
         part = Part.AFTER;
         if (!finished.alreadyRunning()) {
             synchronized (finished) {
-                result = StartResult.of(finished, celsius, session.trusted || session.pretending());
+                result = StartResult.of(finished, celsius, session.trusted || session.pretending(), session.assumed);
                 if (session.check != null) result.vin = session.check.vin;
             }
             session.start = result;

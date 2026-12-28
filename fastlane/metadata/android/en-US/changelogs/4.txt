@@ -1,0 +1,3 @@
+* No more false alarm about the battery with adapters that measure too low. A Vgate iCar Pro S shows 0.9 V too little, so Autko adds that and says "probably" until the car or a multimeter confirms it
+* The starting test notices the running engine with such adapters, too
+* Autko asks the adapter for its model, for the report

@@ -6,7 +6,6 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import io.github.eugeniusz_gienek.autko.car.Battery;
 import io.github.eugeniusz_gienek.autko.car.Check;
 import io.github.eugeniusz_gienek.autko.car.Finding;
 import io.github.eugeniusz_gienek.autko.car.Judge;
@@ -196,7 +195,13 @@ final class HomePage extends Page {
         face(null, false, true, false);
         say(R.string.no_ignition, at.getString(R.string.no_ignition_text));
         steps(R.string.no_ignition_1, R.string.no_ignition_2, R.string.no_ignition_3);
-        if (!Double.isNaN(session.volts)) Answer.battery(at, rest, Battery.of(session.volts, false, session.trusted), session.volts);
+        if (!Double.isNaN(session.volts)) {
+            Check battery = new Check();
+            battery.volts = session.volts;
+            battery.trusted = session.trusted || session.pretending();
+            battery.assumed = session.assumed;
+            Answer.battery(at, rest, battery, true);
+        }
         button(R.string.start_test, false, () -> at.open(new StartPage(at)));
         last();
     }

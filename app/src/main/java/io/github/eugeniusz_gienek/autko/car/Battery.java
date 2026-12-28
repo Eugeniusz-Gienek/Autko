@@ -16,13 +16,21 @@ public enum Battery {
         this.level = level;
     }
 
-    /** @param trusted whether the adapter has been compared with something better, see Correction */
-    public static Battery of(double volts, boolean running, boolean trusted) {
-        Battery battery = of(volts, running);
-        if (trusted || battery.level == Level.FINE || battery == TOO_MUCH) return battery;
+    /**
+     * @param trusted whether the adapter has been compared with something better, see Correction
+     * @param assumed how much of these volts has only been added because such adapters are usually wrong, 0 if trusted
+     */
+    public static Battery of(double volts, boolean running, boolean trusted, double assumed) {
+        if (trusted) return of(volts, running);
+        double measured = volts - assumed;
+        Battery worst = of(measured, running), best = of(measured + Correction.USUAL, running);
+        if (worst == TOO_MUCH) return worst;
         // Even if it measures as much too low as they do, it's bad: then it can be said
-        Battery best = of(volts + Correction.USUAL, running);
-        return best.level == Level.FINE ? UNSURE : best;
+        if (best.level != Level.FINE && best != TOO_MUCH) return best;
+        if (worst.level != Level.FINE) return UNSURE;
+        // Fine either way
+        Battery battery = of(volts, running);
+        return battery.level == Level.FINE ? battery : worst;
     }
 
     private static Battery of(double volts, boolean running) {
