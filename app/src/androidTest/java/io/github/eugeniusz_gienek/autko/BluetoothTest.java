@@ -108,8 +108,24 @@ public class BluetoothTest {
             assertTrue(String.valueOf(session.phase), session.phase == Session.Phase.SEARCHING || session.phase == Session.Phase.NOT_FOUND);
             return session.phase == Session.Phase.NOT_FOUND;
         });
+        // Android stops listening after some minutes. Autko begins anew before that, here every few seconds
+        Session.searchAnew = 9000;
+        // Somebody impatient, more often than Android likes
+        for (int i = 0; i < 7; i++) {
+            Phone.on(session::searchAgain);
+            SystemClock.sleep(300);
+        }
+        Phone.wait("searching again", 5, () -> session.phase == Session.Phase.SEARCHING);
+        Phone.wait("still not there", 70, () -> session.phase == Session.Phase.NOT_FOUND);
         car("plug");
         Phone.wait("and back", 60, () -> session.phase == Session.Phase.DONE);
+        Session.searchAnew = 240000;
+        // It has told its number, so it has a history of its own
+        String mine = Cars.label(at, session, session.check.vin);
+        assertTrue(mine, mine.endsWith("…0001"));
+        Phone.tap(at, mine);
+        assertTrue(Phone.all(at).contains("AUTKOTESTCAR00001"));
+        Phone.on(at::home);
 
         // Pulled out in the very moment when it has been found
         Phone.on(session::end);

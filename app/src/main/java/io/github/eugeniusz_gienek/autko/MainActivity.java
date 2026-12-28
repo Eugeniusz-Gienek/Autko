@@ -301,6 +301,10 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, REMIND);
     }
 
+    void say(int text) {
+        Toast.makeText(this, text, Toast.LENGTH_LONG).show();
+    }
+
     void settings() {
         go(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null)));
     }

@@ -1,0 +1,4 @@
+* "Where does the adapter go?": a picture of the cabin with arrows, by brand, model and year. "I don't know" is fine, too
+* Several cars with one adapter: Autko tells them apart by their vehicle number, with a name and a history for each
+* "Search again" button, and the search doesn't quietly fall asleep any more
+* "Found it!" only when the adapter is really there

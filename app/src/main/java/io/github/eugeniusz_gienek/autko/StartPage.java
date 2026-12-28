@@ -134,6 +134,7 @@ final class StartPage extends Page {
         if (!finished.alreadyRunning()) {
             synchronized (finished) {
                 result = StartResult.of(finished, celsius, session.trusted || session.pretending());
+                if (session.check != null) result.vin = session.check.vin;
             }
             session.start = result;
             session.store().add(result, session.pretending());

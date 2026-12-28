@@ -3,6 +3,8 @@ Plug a small Bluetooth adapter (ELM327, OBD2) into your car and open Autko. It f
 * Explains fault codes: what it is, how bad it is, what to do about it
 * Starting test: is it the battery, or something else?
 * A report for the mechanic, with the codes, their official names and all values, in another language if the mechanic speaks one
+* Shows where the adapter goes: a picture of the cabin with arrows, by brand, model and year
+* Tells several cars apart, each with its own history
 * Roadside help: your assistance number, tow trucks nearby in your map app, a message with your place to somebody you trust
 * Goes on by itself when something is missing, and says what to do. There's nothing to configure
 * Earlier checks, so you see when a battery gets weaker

@@ -1,0 +1,30 @@
+<!-- The inside of a car, for the page "Where does the adapter go?". CabinView draws the arrows, and mirrors it if the steering wheel is on the right -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="360dp" android:height="262dp" android:viewportWidth="360" android:viewportHeight="262">
+    <!-- Floor, windscreen -->
+    <path android:fillColor="@color/cabin_floor" android:pathData="M20,40 H340 Q356,40 356,56 V242 Q356,258 340,258 H20 Q4,258 4,242 V56 Q4,40 20,40 Z"/>
+    <path android:fillColor="@color/car_glass" android:pathData="M30,56 L62,10 Q66,4 74,4 H286 Q294,4 298,10 L330,56 Z"/>
+    <!-- Dashboard, with the hump above the instruments -->
+    <path android:fillColor="@color/cabin_dash" android:pathData="M4,66 Q4,50 20,50 H56 Q60,34 78,34 H122 Q140,34 144,50 H340 Q356,50 356,66 V122 Q356,132 346,132 H14 Q4,132 4,122 Z"/>
+    <!-- Vents -->
+    <path android:fillColor="@color/cabin_dark" android:pathData="M16,62 h22 q3,0 3,3 v10 q0,3 -3,3 h-22 q-3,0 -3,-3 v-10 q0,-3 3,-3 Z M322,62 h22 q3,0 3,3 v10 q0,3 -3,3 h-22 q-3,0 -3,-3 v-10 q0,-3 3,-3 Z"/>
+    <!-- The middle, down to the handbrake -->
+    <path android:fillColor="@color/cabin_middle" android:pathData="M172,54 H224 Q230,54 230,60 V132 L236,250 Q236,258 228,258 H168 Q160,258 160,250 L166,132 V60 Q166,54 172,54 Z"/>
+    <path android:fillColor="@color/cabin_dark" android:pathData="M176,60 h44 q4,0 4,4 v18 q0,4 -4,4 h-44 q-4,0 -4,-4 v-18 q0,-4 4,-4 Z"/>
+    <path android:fillColor="@color/cabin_dark" android:pathData="M177,97 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0 Z M193,97 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0 Z M209,97 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0 Z"/>
+    <path android:strokeColor="@color/cabin_dark" android:strokeWidth="2.5" android:pathData="M178,110 h40 q3,0 3,3 v11 q0,3 -3,3 h-40 q-3,0 -3,-3 v-11 q0,-3 3,-3 Z"/>
+    <!-- Gear lever, handbrake -->
+    <path android:fillColor="@color/cabin_dash" android:pathData="M182,176 a16,8 0 1,0 32,0 a16,8 0 1,0 -32,0 Z"/>
+    <path android:strokeColor="@color/cabin_dark" android:strokeWidth="5" android:strokeLineCap="round" android:pathData="M198,174 V156"/>
+    <path android:fillColor="@color/cabin_dark" android:pathData="M189,151 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0 Z"/>
+    <path android:strokeColor="@color/cabin_dark" android:strokeWidth="9" android:strokeLineCap="round" android:pathData="M198,214 V242"/>
+    <!-- Glove box -->
+    <path android:strokeColor="@color/cabin_dark" android:strokeWidth="2.5" android:pathData="M248,88 h90 q5,0 5,5 v26 q0,5 -5,5 h-90 q-5,0 -5,-5 v-26 q0,-5 5,-5 Z"/>
+    <path android:strokeColor="@color/cabin_dark" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M284,96 h18"/>
+    <!-- Pedals -->
+    <path android:strokeColor="@color/cabin_dash" android:strokeWidth="4" android:pathData="M72,132 V214 M100,132 V214 M130,132 V208"/>
+    <path android:fillColor="@color/cabin_dark" android:pathData="M64,212 h16 q3,0 3,3 v18 q0,3 -3,3 h-16 q-3,0 -3,-3 v-18 q0,-3 3,-3 Z M92,212 h16 q3,0 3,3 v18 q0,3 -3,3 h-16 q-3,0 -3,-3 v-18 q0,-3 3,-3 Z M125,206 h10 q3,0 3,3 v28 q0,3 -3,3 h-10 q-3,0 -3,-3 v-28 q0,-3 3,-3 Z"/>
+    <!-- Steering wheel -->
+    <path android:strokeColor="@color/cabin_wheel" android:strokeWidth="9" android:pathData="M62,88 a38,38 0 1,0 76,0 a38,38 0 1,0 -76,0 Z"/>
+    <path android:strokeColor="@color/cabin_wheel" android:strokeWidth="8" android:pathData="M64,90 H136 M100,92 V124"/>
+    <path android:fillColor="@color/cabin_wheel" android:pathData="M86,90 a14,14 0 1,0 28,0 a14,14 0 1,0 -28,0 Z"/>
+</vector>

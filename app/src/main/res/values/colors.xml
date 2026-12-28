@@ -26,4 +26,11 @@
     <color name="car_light">#FFFDF6</color>
     <color name="car_shadow">#1F1D2327</color>
     <color name="icon_ground">#0B5D66</color>
+    <!-- The inside of a car -->
+    <color name="cabin_floor">#E9E3D6</color>
+    <color name="cabin_dash">#A9B2B6</color>
+    <color name="cabin_middle">#C3CACD</color>
+    <color name="cabin_dark">#6E7A80</color>
+    <color name="cabin_wheel">#22292D</color>
+    <color name="cabin_pin">#D9A93A</color>
 </resources>

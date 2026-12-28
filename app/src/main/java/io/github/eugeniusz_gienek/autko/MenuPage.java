@@ -16,6 +16,7 @@ final class MenuPage extends Page {
     @Override
     void build() {
         entry(R.drawable.ic_history, R.string.history, at.getString(R.string.history_text), () -> at.open(new HistoryPage(at)));
+        entry(R.drawable.ic_plug, R.string.socket, at.getString(R.string.socket_short), () -> at.open(new SocketAskPage(at)));
         entry(R.drawable.ic_road, R.string.road, at.getString(R.string.road_short), () -> {
             // Without a check from today the last one may still help somebody
             Store.Entry last = session.check == null ? session.store().last() : null;
@@ -24,7 +25,7 @@ final class MenuPage extends Page {
         });
         entry(R.drawable.ic_expert, R.string.experts, at.getString(R.string.experts_text), () -> at.open(new ExpertsPage(at)));
         String adapter = session.store().adapterName();
-        entry(R.drawable.ic_plug, R.string.adapter, adapter == null ? at.getString(R.string.adapter_none) : at.getString(R.string.adapter_text, adapter), () -> {
+        entry(R.drawable.ic_bluetooth, R.string.adapter, adapter == null ? at.getString(R.string.adapter_none) : at.getString(R.string.adapter_text, adapter), () -> {
             session.forgetAdapter();
             at.open(new ChoosePage(at));
         });

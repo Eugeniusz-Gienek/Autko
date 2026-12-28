@@ -8,6 +8,7 @@ What stays on your phone, in the app's own storage:
 - which adapter it was connected to (name and Bluetooth address), so it finds it faster next time
 - earlier checks with everything that the car said, the vehicle number (VIN) included, and the numbers of starting tests. You can
   delete them in "Earlier checks"
+- the names that you give your cars
 - how much the adapter's voltmeter is wrong
 - the languages you chose, and the number of your roadside assistance if you saved it
 
@@ -15,6 +16,9 @@ None of it goes into Android's cloud backup. Uninstalling Autko removes it.
 
 The vehicle number is in the report for the mechanic, because mechanics need it for spare parts. If you send the report, it's in
 there. It isn't in the connection log or in a recording of the car.
+
+"See photos on the web" opens your browser with a search for your car's brand, model and year, at DuckDuckGo. Autko itself doesn't go
+online. Its light button uses the lamp only, no pictures are taken.
 
 Where you are: Autko only looks when you tap "Add where I am" on the roadside page, once, and puts it into the message that you send.
 It doesn't keep it.

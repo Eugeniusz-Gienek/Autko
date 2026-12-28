@@ -1,0 +1,7 @@
+<!-- What one looks for: the socket in the car, 16 contacts in two rows -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="132dp" android:height="66dp" android:viewportWidth="132" android:viewportHeight="66">
+    <path android:fillColor="@color/cabin_wheel" android:pathData="M12,4 H120 Q129,4 127,13 L118,54 Q116,62 108,62 H24 Q16,62 14,54 L5,13 Q3,4 12,4 Z"/>
+    <path android:fillColor="@color/cabin_middle" android:pathData="M19,11 H113 Q120,11 118.500,18 L112,49 Q111,55 105,55 H27 Q21,55 20,49 L13.500,18 Q12,11 19,11 Z"/>
+    <path android:fillColor="@color/cabin_wheel" android:pathData="M25,28 H107 Q110,28 109.500,31 L109,35 Q108.500,38 105,38 H27 Q23.500,38 23,35 L22.500,31 Q22,28 25,28 Z"/>
+    <path android:fillColor="@color/cabin_pin" android:pathData="M22,17 h5 v8 h-5 Z M34,17 h5 v8 h-5 Z M46,17 h5 v8 h-5 Z M58,17 h5 v8 h-5 Z M70,17 h5 v8 h-5 Z M82,17 h5 v8 h-5 Z M94,17 h5 v8 h-5 Z M105,17 h5 v8 h-5 Z M27,42 h5 v8 h-5 Z M38,42 h5 v8 h-5 Z M49,42 h5 v8 h-5 Z M59,42 h5 v8 h-5 Z M69,42 h5 v8 h-5 Z M79,42 h5 v8 h-5 Z M89,42 h5 v8 h-5 Z M100,42 h5 v8 h-5 Z"/>
+</vector>

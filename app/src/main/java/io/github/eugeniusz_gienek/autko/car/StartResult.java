@@ -3,6 +3,8 @@ package io.github.eugeniusz_gienek.autko.car;
 /** What's left of a starting test: the numbers, and what they mean. */
 public final class StartResult {
     public long time;
+    /** Which car it was, empty if it hasn't told. */
+    public String vin = "";
     public double rest = Double.NaN, lowest = Double.NaN, after = Double.NaN;
     /** The longest try, in seconds. */
     public double longest;

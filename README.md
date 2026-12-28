@@ -21,6 +21,7 @@ No ads, no account, no tracking. It doesn't even have the internet permission.
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="160" alt="What a misfire is and what to do about it">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="160" alt="Starting test: it's not the battery">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="160" alt="The report for the mechanic">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="160" alt="Where the adapter goes in a Mitsubishi Space Star, with arrows">
 </p>
 
 ## What it does
@@ -33,12 +34,15 @@ No ads, no account, no tracking. It doesn't even have the internet permission.
 - **A report for the mechanic**: codes with their official names, what the engine was doing when it happened, all values,
   the car's own tests. Hold it under their nose or send it. It can be in another language than the rest of Autko, for when the
   mechanic doesn't speak yours
+- **Shows where the adapter goes**: a picture of the cabin with arrows. Choose the brand, the model and the year, or "I don't know"
+  at any step. There's a button for the phone's light, and one for photos of your car on the web
 - **Roadside help** if the car can't go on: your insurance's assistance number, tow trucks nearby in your map app, and a message
   to somebody you trust, with your place if you want that
 - **Goes on by itself.** Ignition still off, Bluetooth off, adapter not plugged in: it says what to do, waits and continues.
   There's nothing to configure
 - **Earlier checks** stay on the phone with everything that was in them, so you see when a battery gets weaker from month to
   month, and the mechanic can have the report without the adapter
+- **One adapter, several cars**: they are told apart by their vehicle number (VIN). Each has its own history, and a name if you like
 - **Measures right even if the adapter doesn't.** Many show up to a volt too little, which makes every healthy battery an empty
   one. Autko compares it with what the car's own computer measures. With a multimeter you can also set it by hand
 - Reminds you to take the adapter out. Many fall asleep after a while, but those that don't live off the battery day and night
@@ -76,6 +80,13 @@ APKs are attached to the [releases](https://github.com/Eugeniusz-Gienek/Autko/re
 [Obtainium](https://github.com/ImranR98/Obtainium) can follow them for you:
 
 [<img src=".github/badges/obtainium.png" alt="Get it on Obtainium" height="48">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.eugeniusz_gienek.autko%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FEugeniusz-Gienek%2FAutko%22%2C%22author%22%3A%22Eugeniusz-Gienek%22%2C%22name%22%3A%22Autko%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Afalse%7D%22%7D)
+
+## Where the socket is
+
+The list is in [sockets.tsv](app/src/main/assets/sockets.tsv), with the source of every line. The basis is a list of the U.S.
+Environmental Protection Agency, which is free but about American cars around the year 2000. I've looked up newer and European ones
+one by one, so many are still missing. If yours is, or if it's somewhere else, tell me in an
+[issue](https://github.com/Eugeniusz-Gienek/Autko/issues), or add a line to the file.
 
 ## Permissions - just these
 

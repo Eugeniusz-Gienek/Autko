@@ -53,9 +53,26 @@ final class Finder extends ScanCallback {
         this.log = log;
     }
 
+    /** When the last searches began. */
+    private static final long[] BEGUN = new long[5];
+
+    /**
+     * Milliseconds until a new search makes sense. Android allows five in half a minute. After that it says nothing, and finds nothing
+     * either, which would be hard to understand for somebody who's impatient with the button.
+     */
+    static long rest() {
+        synchronized (BEGUN) {
+            return BEGUN[0] == 0 ? 0 : Math.max(0, BEGUN[0] + 31000 - SystemClock.elapsedRealtime());
+        }
+    }
+
     void start() {
         scanner = bluetooth.getBluetoothLeScanner();
         if (scanner == null) return;
+        synchronized (BEGUN) {
+            System.arraycopy(BEGUN, 1, BEGUN, 0, BEGUN.length - 1);
+            BEGUN[BEGUN.length - 1] = SystemClock.elapsedRealtime();
+        }
         error = 0;
         scanner.startScan(null, new ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), this);
     }

@@ -30,10 +30,11 @@ final class Report {
     final List<Part> parts = new ArrayList<>();
     final String heading;
 
-    /** @param c decides on the language. It can be another one than the app's */
-    Report(Context c, Check check, List<Finding> findings, CodeList list, StartResult test) {
+    /** @param c decides on the language. It can be another one than the app's. @param name what the car is called, or empty */
+    Report(Context c, Check check, List<Finding> findings, CodeList list, StartResult test, String name) {
         heading = c.getString(R.string.report_title);
         Part car = part(c.getString(R.string.report_car));
+        if (!name.isEmpty()) car.rows.add(new String[] {c.getString(R.string.report_name), name});
         car.rows.add(new String[] {c.getString(R.string.report_time), Look.when(c, check.time)});
         car.rows.add(new String[] {c.getString(R.string.report_result), c.getString(Words.headline(Judge.level(check, findings)))});
         car.rows.add(new String[] {c.getString(R.string.report_vin), check.vin.isEmpty() ? c.getString(R.string.report_not_told) : check.vin});

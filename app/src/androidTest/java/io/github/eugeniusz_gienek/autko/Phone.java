@@ -107,7 +107,10 @@ final class Phone {
 
     /** Taps what has this text, wherever it is on the page. */
     static void tap(Activity activity, int text) {
-        String wanted = activity.getString(text);
+        tap(activity, activity.getString(text));
+    }
+
+    static void tap(Activity activity, String wanted) {
         boolean done = get(() -> {
             for (TextView view : texts(activity.getWindow().getDecorView())) {
                 if (!wanted.contentEquals(view.getText())) continue;

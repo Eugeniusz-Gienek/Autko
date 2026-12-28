@@ -19,6 +19,9 @@ import io.github.eugeniusz_gienek.autko.car.Finding;
 import io.github.eugeniusz_gienek.autko.car.Judge;
 import io.github.eugeniusz_gienek.autko.car.PretendCar;
 import io.github.eugeniusz_gienek.autko.car.Recording;
+import io.github.eugeniusz_gienek.autko.car.Sockets;
+import io.github.eugeniusz_gienek.autko.car.StartResult;
+import io.github.eugeniusz_gienek.autko.car.StartTest;
 import io.github.eugeniusz_gienek.autko.car.Trouble;
 
 import org.junit.After;
@@ -224,6 +227,10 @@ public class ScreensTest {
         Phone.picture(at, "en-large-more");
         Phone.on(() -> at.open(new ReportPage(at, session.check, session.findings)));
         Phone.picture(at, "en-large-report");
+        Phone.on(() -> at.open(new SocketPage(at, "Opel", null, null)));
+        Phone.picture(at, "en-large-socket");
+        Phone.scroll(at, true);
+        Phone.picture(at, "en-large-socket-below");
     }
 
     /** The pictures for the README and for the app stores. */
@@ -361,6 +368,146 @@ public class ScreensTest {
             session.store().forgetEntries();
             session.phase = Session.Phase.IDLE;
         });
+    }
+
+    /** Brand, model and year, one after the other, and all the way back. */
+    @Test
+    public void whereTheAdapterGoes() {
+        for (String tag : new String[] {"en", "pl", "uk"}) {
+            language(tag);
+            Phone.on(() -> {
+                at.home();
+                session.store().wheelRight(false);
+                at.open(new SocketAskPage(at));
+            });
+            Phone.picture(at, tag + "-socket-1");
+            Phone.tap(at, "Mitsubishi");
+            Phone.picture(at, tag + "-socket-2");
+            Phone.tap(at, "Space Star");
+            Phone.picture(at, tag + "-socket-3");
+            Phone.tap(at, at.getString(R.string.years_from, "2012"));
+            assertTrue(Phone.all(at).contains(at.getString(R.string.socket_exact)));
+            assertTrue(Phone.all(at).contains(at.getString(R.string.place_wheel)));
+            Phone.picture(at, tag + "-socket-4");
+            Phone.scroll(at, true);
+            Phone.picture(at, tag + "-socket-5");
+            // One step back is one question back
+            Phone.on(at::back);
+            assertTrue(Phone.all(at).contains(at.getString(R.string.socket_year)));
+            Phone.tap(at, R.string.dont_know);
+            assertTrue(Phone.all(at).contains(at.getString(R.string.socket_model_known)));
+            Phone.on(at::back);
+            Phone.on(at::back);
+            assertTrue(Phone.all(at).contains(at.getString(R.string.socket_model)));
+            Phone.tap(at, R.string.dont_know);
+            assertTrue(Phone.all(at).contains(at.getString(R.string.socket_brand_known)));
+            Phone.readable(at, "a brand's sockets");
+            Phone.on(at::back);
+            Phone.on(at::back);
+            assertTrue(Phone.all(at).contains(at.getString(R.string.socket_brand)));
+            Phone.tap(at, R.string.dont_know);
+            Phone.picture(at, tag + "-socket-any");
+            // The longest texts and every cover
+            for (String[] car : new String[][] {{"Opel", "Astra"}, {"Opel", "Corsa"}, {"Dacia", "Logan"}, {"Honda", "Accord"}, {"Volkswagen", "Golf"}}) {
+                for (Sockets.Model model : session.sockets().years(car[0], car[1])) {
+                    Phone.on(() -> at.open(new SocketPage(at, car[0], car[1], model)));
+                    Phone.readable(at, tag + " " + car[1] + " " + model.from);
+                    Phone.on(at::back);
+                }
+            }
+        }
+        language("en");
+        Phone.on(() -> at.open(new SocketPage(at, "Opel", null, null)));
+        Phone.picture(at, "en-socket-opel");
+        Phone.scroll(at, true);
+        Phone.tap(at, R.string.wheel_right);
+        Phone.scroll(at, false);
+        Phone.picture(at, "en-socket-right");
+        assertEquals(Boolean.TRUE, session.store().wheelRight());
+        Phone.on(() -> session.store().wheelRight(false));
+        for (String brand : session.sockets().brands()) {
+            Phone.on(() -> at.open(new SocketPage(at, brand, null, null)));
+            Phone.readable(at, brand);
+            Phone.on(at::back);
+        }
+    }
+
+    private void checked(Check check, String vin, long ago) {
+        Check other = new Check();
+        other.time = System.currentTimeMillis() - ago;
+        other.vin = vin;
+        other.volts = check.volts;
+        other.running = check.running;
+        other.trusted = true;
+        other.codes.addAll(check.codes);
+        session.store().add(other, Judge.findings(other, session.codes()), false);
+    }
+
+    /** One adapter, and the whole family's cars. */
+    @Test
+    public void severalCars() {
+        Phone.on(() -> session.store().forgetEntries());
+        drive(PretendCar.Story.HEALTHY);
+        Check healthy = session.check;
+        drive(PretendCar.Story.MISFIRE);
+        Check misfire = session.check;
+        long day = 24 * 3600 * 1000L;
+        checked(healthy, "MMCXNA05AEH000001", 20 * day);
+        // With only one there's nothing to choose
+        Phone.on(() -> at.open(new HistoryPage(at)));
+        assertFalse(Phone.all(at).contains(at.getString(R.string.history_cars)));
+        assertTrue(Phone.all(at).contains("MMCXNA05AEH000001"));
+        checked(healthy, "", 9 * day);
+        checked(healthy, "TMBZZZ1Z000000002", 5 * day);
+        checked(misfire, "TMBZZZ1Z000000003", 4 * day);
+        checked(misfire, "MMCXNA05AEH000001", day);
+        // A starting test before the car has said anything belongs to the check next to it
+        StartResult start = new StartResult();
+        start.time = System.currentTimeMillis() - day - 60000;
+        start.grade = StartTest.Grade.STRONG;
+        start.started = true;
+        start.tries = 1;
+        start.lowest = 10.3;
+        session.store().add(start, false);
+        for (String tag : new String[] {"en", "pl", "uk"}) {
+            language(tag);
+            Phone.on(() -> {
+                session.store().carName("MMCXNA05AEH000001", "");
+                at.home();
+                at.open(new HistoryPage(at));
+            });
+            Phone.picture(at, tag + "-cars-1");
+            // The starting test went well, but the car isn't fine
+            assertFalse(Phone.all(at).contains(at.getString(R.string.start_strong)));
+            // Two of the same brand look different, and one of a kind doesn't need its number
+            assertTrue(Phone.all(at).contains("Škoda …0002"));
+            assertTrue(Phone.all(at).contains("Škoda …0003"));
+            assertFalse(Phone.all(at).contains("Mitsubishi …"));
+            assertTrue(Phone.all(at).contains(at.getString(R.string.car_unknown)));
+            Phone.on(() -> session.store().carName("MMCXNA05AEH000001", "Space Star"));
+            Phone.tap(at, "Mitsubishi");
+            Phone.picture(at, tag + "-cars-2");
+            assertTrue(Phone.all(at).contains("Space Star"));
+            assertTrue(Phone.all(at).contains(at.getString(R.string.start_test)));
+            assertFalse(Phone.all(at).contains("Škoda"));
+        }
+        // Read from the file, as after a restart of the phone
+        Store again = new Store(at);
+        assertEquals(4, again.cars().size());
+        assertEquals(3, again.entries("MMCXNA05AEH000001").size());
+        Store.Entry last = again.last();
+        assertEquals("MMCXNA05AEH000001", last.check.vin);
+        assertEquals(10.3, again.start(last.check).lowest, 0.001);
+        Phone.on(() -> session.pretend(null));
+        String report = ReportPage.report(at, session, ReportPage.in(at, "en"), last.check, Judge.findings(last.check, session.codes())).text();
+        assertTrue(report, report.contains("Space Star (Mitsubishi)"));
+        assertTrue(report, report.contains("10.3"));
+        // Only one of them goes
+        Phone.on(() -> session.store().forgetEntries("TMBZZZ1Z000000002"));
+        assertEquals(3, new Store(at).cars().size());
+        assertEquals("Škoda", Cars.label(at, session, "TMBZZZ1Z000000003"));
+        Phone.on(() -> session.store().forgetEntries());
+        assertEquals("", session.store().carName("MMCXNA05AEH000001"));
     }
 
     /** What the emulator's phase wouldn't show by itself. */

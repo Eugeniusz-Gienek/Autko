@@ -13,6 +13,7 @@ import android.os.HandlerThread;
 import android.os.Looper;
 import android.os.SystemClock;
 
+import io.github.eugeniusz_gienek.autko.car.Brands;
 import io.github.eugeniusz_gienek.autko.car.Check;
 import io.github.eugeniusz_gienek.autko.car.CodeList;
 import io.github.eugeniusz_gienek.autko.car.Correction;
@@ -22,6 +23,7 @@ import io.github.eugeniusz_gienek.autko.car.Judge;
 import io.github.eugeniusz_gienek.autko.car.Link;
 import io.github.eugeniusz_gienek.autko.car.Log;
 import io.github.eugeniusz_gienek.autko.car.PretendCar;
+import io.github.eugeniusz_gienek.autko.car.Sockets;
 import io.github.eugeniusz_gienek.autko.car.StartResult;
 
 import java.io.IOException;
@@ -79,6 +81,8 @@ final class Session {
     private final Store store;
     final Log log = new Log();
     private CodeList codes;
+    private Sockets sockets;
+    private Brands brands;
 
     volatile Phase phase = Phase.IDLE;
     volatile Check.Step step = Check.Step.BATTERY;
@@ -97,6 +101,11 @@ final class Session {
     /** Someone is running a Task. */
     volatile boolean taken;
     private volatile Finder.Near chosen;
+    /** What somebody has picked from the list, until it has worked once. */
+    private volatile String picked;
+    /** After so long the search begins anew. Android quietly stops listening after some minutes. */
+    static long searchAnew = 240000;
+    private volatile boolean anew;
     private volatile Link link;
     /** One that isn't ready yet. Closing it ends the waiting. */
     private volatile Link opening;
@@ -171,6 +180,24 @@ final class Session {
         return codes;
     }
 
+    synchronized Sockets sockets() {
+        try {
+            if (sockets == null) sockets = new Sockets(context.getAssets().open("sockets.tsv"));
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        return sockets;
+    }
+
+    synchronized Brands brands() {
+        try {
+            if (brands == null) brands = new Brands(context.getAssets().open("brands.tsv"));
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        return brands;
+    }
+
     Store store() {
         return store;
     }
@@ -192,6 +219,16 @@ final class Session {
         }
     }
 
+    /** Somebody doesn't want to wait any longer. It's searching anyway, but now it says so again. */
+    void searchAgain() {
+        if (phase != Phase.NOT_FOUND && phase != Phase.CANT_CONNECT) {
+            go();
+            return;
+        }
+        anew = true;
+        set(Phase.SEARCHING);
+    }
+
     /** One more look at the car. */
     void again() {
         go();
@@ -206,9 +243,11 @@ final class Session {
 
     void choose(Finder.Near near) {
         chosen = near;
+        picked = near.device.getAddress();
         if (phase != Phase.SEARCHING && phase != Phase.NOT_FOUND && phase != Phase.CHOOSE) {
             end();
             chosen = near;
+            picked = near.device.getAddress();
             go();
         }
     }
@@ -255,6 +294,7 @@ final class Session {
         round++;
         stopTask = true;
         chosen = null;
+        picked = null;
         Link old = link, half = opening;
         link = null;
         if (old != null) old.close();
@@ -477,6 +517,7 @@ final class Session {
                 }
                 address = near.device.getAddress();
                 store.adapter(address, near.name, near.classic);
+                picked = null;
                 return open;
             } catch (BleLink.NoAdapter e) {
                 open.close();
@@ -492,6 +533,8 @@ final class Session {
                     old = false;
                     continue;
                 }
+                // From now on it has to show itself again before anybody says that it's there
+                chosen = null;
                 failures++;
                 if (failures >= 2) set(Phase.CANT_CONNECT);
                 nap(mine, 1500);
@@ -506,19 +549,26 @@ final class Session {
     private Finder.Near find(BluetoothAdapter bluetooth, int mine, boolean quietly, boolean old) {
         if (!quietly) set(Phase.SEARCHING);
         Finder finder = new Finder(bluetooth, log);
-        String known = store.adapter();
+        String known = picked != null ? picked : store.adapter();
         long start = SystemClock.elapsedRealtime(), searching = start;
         List<Finder.Near> paired;
         try {
             paired = old ? finder.paired() : new ArrayList<>();
+            nap(mine, Finder.rest());
+            if (mine != round) return null;
             finder.start();
+            start = searching = SystemClock.elapsedRealtime();
         } catch (SecurityException e) {
             return null;
         }
         try {
             while (mine == round) {
                 SystemClock.sleep(150);
-                long now = SystemClock.elapsedRealtime(), waited = now - start;
+                long now = SystemClock.elapsedRealtime();
+                boolean again = anew;
+                if (again) start = now;
+                anew = false;
+                long waited = now - start;
                 List<Finder.Near> seen = finder.seen();
                 List<Finder.Near> all = new ArrayList<>(seen);
                 all.addAll(paired);
@@ -545,7 +595,7 @@ final class Session {
                 // An old one doesn't show itself, one has to try
                 if (likely.isEmpty() && waited > 4000) {
                     for (Finder.Near near : paired) {
-                        if (known == null ? paired.size() == 1 : store.adapterClassic() && near.device.getAddress().equals(known)) return near;
+                        if (known == null ? paired.size() == 1 : (store.adapterClassic() || picked != null) && near.device.getAddress().equals(known)) return near;
                     }
                 }
                 // It didn't work, and now it's silent. So it's gone, and "found" would be wrong
@@ -554,8 +604,8 @@ final class Session {
                     start = now;
                 }
                 if (phase == Phase.SEARCHING && waited > 14000) set(Phase.NOT_FOUND);
-                // Android quietly stops listening after some minutes, and somebody may be looking for the adapter that long
-                if (now - searching > 240000) {
+                // Somebody may be looking for the adapter for long
+                if ((again || now - searching > searchAnew) && Finder.rest() == 0) {
                     searching = now;
                     finder.stop();
                     finder.start();

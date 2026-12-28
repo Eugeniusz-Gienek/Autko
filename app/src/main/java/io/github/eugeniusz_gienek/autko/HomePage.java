@@ -66,6 +66,8 @@ final class HomePage extends Page {
                 face(null, true, false, false);
                 say(R.string.searching, at.getString(R.string.searching_text));
                 last();
+                // Who has never had one connected may not know where it goes
+                if (session.store().adapter() == null) button(R.string.socket, false, () -> at.open(new SocketAskPage(at)));
                 break;
             case NO_BLUETOOTH:
                 face(null, false, false, true);
@@ -101,6 +103,7 @@ final class HomePage extends Page {
                 face(null, true, false, false);
                 say(R.string.cant_connect, at.getString(R.string.cant_connect_text));
                 steps(R.string.cant_connect_1, R.string.cant_connect_2, R.string.cant_connect_3);
+                button(R.string.search_again, true, session::searchAgain);
                 last();
                 button(R.string.choose_other, false, () -> at.open(new ChoosePage(at)));
                 break;
@@ -173,14 +176,17 @@ final class HomePage extends Page {
         say(R.string.welcome, at.getString(R.string.welcome_text));
         steps(R.string.welcome_1, R.string.welcome_2, android.os.Build.VERSION.SDK_INT >= 31 ? R.string.welcome_3 : R.string.welcome_3_old);
         button(at.asked() ? R.string.allow_again : R.string.allow, true, at::allow);
+        button(R.string.socket, false, () -> at.open(new SocketAskPage(at)));
         button(R.string.try_without, false, () -> at.open(new PretendPage(at)));
     }
 
     private void notFound() {
         face(null, true, false, false);
         say(R.string.not_found, at.getString(R.string.not_found_text));
+        button(R.string.search_again, true, session::searchAgain);
         last();
         steps(R.string.not_found_1, R.string.not_found_2, R.string.not_found_3, R.string.not_found_4);
+        button(R.string.socket, false, () -> at.open(new SocketAskPage(at)));
         button(R.string.choose_list, false, () -> at.open(new ChoosePage(at)));
         button(R.string.bluetooth_settings, false, () -> at.go(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)));
         button(R.string.try_without, false, () -> at.open(new PretendPage(at)));
@@ -208,7 +214,11 @@ final class HomePage extends Page {
         if (test) Look.add(rest, Look.button(at, R.string.start_test, true, () -> at.open(new StartPage(at))), 22);
         Look.add(rest, Look.button(at, R.string.report, !test && level != Level.STOP, () -> at.open(new ReportPage(at, check, findings))), test ? 12 : 22);
         Look.add(rest, Look.button(at, R.string.again, false, session::again), 12);
-        if (!session.pretending()) finished();
+        if (!session.pretending()) {
+            finished();
+            Look.add(rest, Look.entry(at, R.drawable.ic_car, R.color.accent, Cars.label(at, session, check.vin),
+                    at.getString(check.vin.isEmpty() ? R.string.car_unknown_text : R.string.car_text), () -> at.open(new HistoryPage(at, check.vin))), 14);
+        }
         Answer.limits(at, rest);
     }
 
@@ -238,6 +248,6 @@ final class HomePage extends Page {
         Store.Entry last = session.store().last();
         if (last == null || session.pretending()) return;
         Look.add(rest, Look.entry(at, Look.sign(last.level), Look.color(last.level), at.getString(R.string.last_check),
-                Look.when(at, last.time) + "\n" + at.getString(Words.headline(last.level)), () -> at.open(new ResultPage(at, last))), 26);
+                (Cars.several(session) ? Cars.label(at, session, last.check.vin) + "\n" : "") + Look.when(at, last.time) + "\n" + at.getString(Words.headline(last.level)), () -> at.open(new ResultPage(at, last))), 26);
     }
 }

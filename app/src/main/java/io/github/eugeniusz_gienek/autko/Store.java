@@ -23,8 +23,10 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** What Autko remembers, on this phone only: which adapter it was, a few settings, and the earlier checks. */
 final class Store {
@@ -134,6 +136,53 @@ final class Store {
         settings.edit().putBoolean("noReminder", no).apply();
     }
 
+    /** Whether the steering wheel is on the right, null if nobody has said so. */
+    Boolean wheelRight() {
+        return settings.contains("wheelRight") ? settings.getBoolean("wheelRight", false) : null;
+    }
+
+    void wheelRight(boolean right) {
+        settings.edit().putBoolean("wheelRight", right).apply();
+    }
+
+    // ---- Cars
+
+    /** What somebody calls the car with this vehicle number, or empty. */
+    String carName(String vin) {
+        return settings.getString("car " + vin, "");
+    }
+
+    void carName(String vin, String name) {
+        if (name.isEmpty()) settings.edit().remove("car " + vin).apply();
+        else settings.edit().putString("car " + vin, name).apply();
+    }
+
+    /** The vehicle numbers of all that have been checked, the last one first. Empty for those that don't tell. */
+    List<String> cars() {
+        Set<String> cars = new LinkedHashSet<>();
+        for (Entry entry : entries()) cars.add(vin(entry));
+        return new ArrayList<>(cars);
+    }
+
+    /** One car's checks and starting tests, the newest first. */
+    List<Entry> entries(String vin) {
+        List<Entry> some = new ArrayList<>();
+        for (Entry entry : entries()) if (vin(entry).equals(vin)) some.add(entry);
+        return some;
+    }
+
+    /** A starting test may have been before the car has said anything. Then the closest check knows which one it was. */
+    private String vin(Entry entry) {
+        if (entry.check != null) return entry.check.vin;
+        if (!entry.start.vin.isEmpty()) return entry.start.vin;
+        Entry closest = null;
+        for (Entry each : entries()) {
+            if (each.check == null || Math.abs(each.time - entry.time) > 12 * 3600 * 1000L) continue;
+            if (closest == null || Math.abs(each.time - entry.time) < Math.abs(closest.time - entry.time)) closest = each;
+        }
+        return closest == null ? "" : closest.check.vin;
+    }
+
     // ---- Earlier checks
 
     void add(Check check, List<Finding> findings, boolean pretending) {
@@ -149,6 +198,10 @@ final class Store {
         List<Entry> all = new ArrayList<>(entries());
         all.add(0, entry);
         while (all.size() > MOST) all.remove(all.size() - 1);
+        save(all);
+    }
+
+    private synchronized void save(List<Entry> all) {
         entries = all;
         try {
             JSONArray list = new JSONArray();
@@ -177,19 +230,30 @@ final class Store {
         return null;
     }
 
-    /** The starting test that belongs to a check: the closest one within half a day. */
-    StartResult start(long time) {
+    /** The starting test that belongs to a check: this car's closest one within half a day. */
+    StartResult start(Check check) {
         StartResult closest = null;
         for (Entry entry : entries()) {
-            if (entry.start == null || Math.abs(entry.time - time) > 12 * 3600 * 1000L) continue;
-            if (closest == null || Math.abs(entry.time - time) < Math.abs(closest.time - time)) closest = entry.start;
+            if (entry.start == null || Math.abs(entry.time - check.time) > 12 * 3600 * 1000L || !vin(entry).equals(check.vin)) continue;
+            if (closest == null || Math.abs(entry.time - check.time) < Math.abs(closest.time - check.time)) closest = entry.start;
         }
         return closest;
     }
 
     synchronized void forgetEntries() {
+        SharedPreferences.Editor edit = settings.edit();
+        for (String vin : cars()) edit.remove("car " + vin);
+        edit.apply();
         entries = new ArrayList<>();
         file.delete();
+    }
+
+    /** Only one car's. */
+    synchronized void forgetEntries(String vin) {
+        List<Entry> gone = entries(vin), all = new ArrayList<>(entries());
+        all.removeAll(gone);
+        carName(vin, "");
+        save(all);
     }
 
     private List<Entry> read() {
@@ -214,7 +278,7 @@ final class Store {
     }
 
     private static JSONObject write(StartResult start) throws JSONException {
-        JSONObject one = new JSONObject().put("time", start.time).put("grade", start.grade.name()).put("tries", start.tries).put("started", start.started);
+        JSONObject one = new JSONObject().put("time", start.time).put("grade", start.grade.name()).put("tries", start.tries).put("started", start.started).put("vin", start.vin);
         put(one, "volts", start.rest);
         put(one, "lowest", start.lowest);
         put(one, "after", start.after);
@@ -260,6 +324,7 @@ final class Store {
             start.longest = one.optDouble("longest", 0);
             start.tries = one.optInt("tries");
             start.started = one.optBoolean("started");
+            start.vin = one.optString("vin");
             return new Entry(start);
         }
         Check check = new Check();
