@@ -4,7 +4,8 @@
     pip install bumble grpcio protobuf
     on_computer.py android-netsim [story]
 
-Lines on the standard input control it: the name of a story, or "key" to turn the key.
+Lines on the standard input control it: the name of a story, "key" to turn the key, "error -0.9" for an adapter that measures
+that much wrong, "unplug" and "plug".
 """
 import asyncio
 import sys
@@ -55,7 +56,7 @@ async def adapter(car, source, sink):
             for at in range(0, len(answer), 20):
                 await device.notify_subscribers(answers, answer[at:at + 20].encode())
 
-    return talk()
+    return device, talk()
 
 
 async def main():
@@ -72,9 +73,17 @@ async def main():
                 car.tell(line)
             elif line == 'key':
                 car.key()
+            elif line.startswith('error '):
+                car.error = float(line[6:])
+            elif line == 'unplug':
+                await device.stop_advertising()
+                for connection in list(device.connections.values()):
+                    await connection.disconnect()
+            elif line == 'plug':
+                await device.start_advertising(auto_restart=True)
 
     async with await open_transport(sys.argv[1]) as transport:
-        talking = await adapter(car, transport.source, transport.sink)
+        device, talking = await adapter(car, transport.source, transport.sink)
         asyncio.ensure_future(listen())
         await talking
 

@@ -14,11 +14,11 @@ import android.widget.TextView;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import io.github.eugeniusz_gienek.autko.car.Check;
 import io.github.eugeniusz_gienek.autko.car.Finding;
 import io.github.eugeniusz_gienek.autko.car.Judge;
 import io.github.eugeniusz_gienek.autko.car.PretendCar;
 import io.github.eugeniusz_gienek.autko.car.Recording;
-import io.github.eugeniusz_gienek.autko.car.StartTest;
 import io.github.eugeniusz_gienek.autko.car.Trouble;
 
 import org.junit.After;
@@ -85,7 +85,7 @@ public class ScreensTest {
                 assertTrue(name, words.contains(at.getString(Words.headline(Judge.level(session.check, session.findings)))));
                 for (Finding finding : session.findings) {
                     assertTrue(name, words.contains(Words.title(at, finding)));
-                    Phone.on(() -> at.open(new FindingPage(at, finding)));
+                    Phone.on(() -> at.open(new FindingPage(at, session.check, finding, session.findings)));
                     Phone.readable(at, name + " " + finding.trouble);
                     if (story == PretendCar.Story.MISFIRE) Phone.picture(at, name + "-more");
                     Phone.on(at::back);
@@ -94,7 +94,7 @@ public class ScreensTest {
                     Phone.scroll(at, true);
                     Phone.picture(at, name + "-below");
                 }
-                Phone.on(() -> at.open(new ReportPage(at)));
+                Phone.on(() -> at.open(new ReportPage(at, session.check, session.findings)));
                 if (story == PretendCar.Story.MISFIRE) Phone.picture(at, name + "-report");
                 else Phone.readable(at, name + " report");
             }
@@ -125,7 +125,7 @@ public class ScreensTest {
                 // About as slow as a real one, or the screen has no time for anything else
                 drive(story, 60);
                 String name = tag + "-start-" + story.name().toLowerCase(Locale.ROOT);
-                StartPage.last = null;
+                session.start = null;
                 Phone.tap(at, R.string.start_test);
                 Phone.picture(at, name + "-1");
                 Phone.tap(at, R.string.start_ready);
@@ -137,14 +137,14 @@ public class ScreensTest {
                 }
                 Phone.wait("start now", 20, () -> Phone.all(at).contains(at.getString(R.string.start_now)));
                 Phone.picture(at, name + "-2");
-                Phone.wait("result", 60, () -> StartPage.last != null);
+                Phone.wait("result", 60, () -> session.start != null);
                 Phone.picture(at, name + "-3");
-                assertEquals(StartTest.State.STARTED, StartPage.last.state());
+                assertTrue(session.start.started);
                 assertTrue(Phone.all(at).contains(at.getString(story == PretendCar.Story.HEALTHY ? R.string.start_strong
                         : story == PretendCar.Story.WEAK_BATTERY ? R.string.start_very_weak : R.string.start_not_battery)));
                 Phone.tap(at, R.string.done);
                 Phone.wait("checked again", 20, () -> session.phase == Session.Phase.DONE && session.check.running);
-                Phone.on(() -> at.open(new ReportPage(at)));
+                Phone.on(() -> at.open(new ReportPage(at, session.check, session.findings)));
                 assertTrue(Phone.all(at).contains(at.getString(R.string.number_lowest)));
                 Phone.readable(at, name + " report");
             }
@@ -220,9 +220,9 @@ public class ScreensTest {
         Phone.picture(at, "en-large");
         Phone.scroll(at, true);
         Phone.picture(at, "en-large-below");
-        Phone.on(() -> at.open(new FindingPage(at, session.findings.get(0))));
+        Phone.on(() -> at.open(new FindingPage(at, session.check, session.findings.get(0), session.findings)));
         Phone.picture(at, "en-large-more");
-        Phone.on(() -> at.open(new ReportPage(at)));
+        Phone.on(() -> at.open(new ReportPage(at, session.check, session.findings)));
         Phone.picture(at, "en-large-report");
     }
 
@@ -233,16 +233,16 @@ public class ScreensTest {
         show("shop-1");
         drive(PretendCar.Story.MISFIRE);
         show("shop-2");
-        Phone.on(() -> at.open(new FindingPage(at, session.findings.get(0))));
+        Phone.on(() -> at.open(new FindingPage(at, session.check, session.findings.get(0), session.findings)));
         show("shop-3");
         Phone.on(at::back);
-        Phone.on(() -> at.open(new ReportPage(at)));
+        Phone.on(() -> at.open(new ReportPage(at, session.check, session.findings)));
         show("shop-5");
         drive(PretendCar.Story.HARD_START, 60);
         Phone.on(() -> at.open(new StartPage(at)));
-        StartPage.last = null;
+        session.start = null;
         Phone.tap(at, R.string.start_ready);
-        Phone.wait("result", 60, () -> StartPage.last != null);
+        Phone.wait("result", 60, () -> session.start != null);
         show("shop-4");
     }
 
@@ -271,6 +271,96 @@ public class ScreensTest {
             SystemClock.sleep(500);
             Phone.picture(at, tag + "-first");
         }
+    }
+
+    /** She speaks one language and the mechanic another. */
+    @Test
+    public void reportInAnotherLanguage() {
+        language("uk");
+        drive(PretendCar.Story.MISFIRE);
+        Phone.on(() -> {
+            session.store().reportLanguage("");
+            at.open(new ReportPage(at, session.check, session.findings));
+        });
+        assertTrue(Phone.all(at).contains("Двигун працює з перебоями"));
+        assertTrue(Phone.all(at).contains("14,2 В"));
+        Phone.tap(at, R.string.language_pl);
+        Phone.picture(at, "uk-report-pl");
+        assertTrue(Phone.all(at).contains("Silnik przerywa"));
+        assertTrue(Phone.all(at).contains("14,2 V"));
+        assertFalse(Phone.all(at).contains("Двигун"));
+        // It stays like that for the next time, and the rest of Autko doesn't change
+        Phone.on(at::back);
+        assertTrue(Phone.all(at).contains("Двигун працює з перебоями"));
+        Phone.on(() -> at.open(new ReportPage(at, session.check, session.findings)));
+        assertTrue(Phone.all(at).contains("Silnik przerywa"));
+        Phone.tap(at, R.string.language_en);
+        assertTrue(Phone.all(at).contains("The engine misfires"));
+        Phone.on(() -> session.store().reportLanguage(""));
+    }
+
+    @Test
+    public void roadsideHelp() {
+        for (String tag : new String[] {"en", "pl", "uk"}) {
+            language(tag);
+            drive(PretendCar.Story.OVERHEATING);
+            assertFalse("no starting test with a hot engine", Phone.all(at).contains(at.getString(R.string.start_test)));
+            Phone.on(() -> session.store().assistance(""));
+            Phone.tap(at, R.string.road);
+            Phone.picture(at, tag + "-road");
+            Phone.on(() -> session.store().assistance("+48 123 456 789"));
+            Phone.on(at::back);
+            Phone.tap(at, R.string.road);
+            Phone.scroll(at, true);
+            Phone.picture(at, tag + "-road-own");
+            assertTrue(Phone.all(at).contains(at.getString(R.string.road_call_own)));
+            RoadPage page = new RoadPage(at, session.check, session.findings);
+            assertTrue(page.message().contains(at.getString(Words.title(Trouble.OVERHEATING))));
+        }
+        Phone.on(() -> session.store().assistance(""));
+        assertEquals("pomoc drogowa laweta", RoadPage.search("PL", "x"));
+        assertEquals("x", RoadPage.search("", "x"));
+    }
+
+    /** The adapter is out or elsewhere, but what it said is still there. */
+    @Test
+    public void earlierChecks() {
+        Phone.on(() -> session.store().forgetEntries());
+        drive(PretendCar.Story.SEVERAL);
+        Check check = session.check;
+        // As if it had been a real one
+        session.store().add(check, session.findings, false);
+        Phone.on(() -> session.end());
+        for (String tag : new String[] {"en", "uk"}) {
+            language(tag);
+            Phone.on(() -> session.pretend(null));
+            // The emulator has no adapter or no permission. What counts here is the page
+            SystemClock.sleep(1000);
+            Phone.on(() -> {
+                session.phase = Session.Phase.SEARCHING;
+                at.home();
+                at.open(new HomePage(at));
+            });
+            Phone.picture(at, tag + "-last-1");
+            Phone.tap(at, R.string.last_check);
+            Phone.picture(at, tag + "-last-2");
+            assertTrue(Phone.all(at).contains(at.getString(Words.title(Trouble.CATALYST))));
+            Phone.tap(at, R.string.report);
+            assertTrue(Phone.all(at).contains("P0420"));
+            Phone.readable(at, "earlier report");
+        }
+        // Read from the file, as after a restart of the phone
+        Store.Entry again = new Store(at).last();
+        assertEquals(check.codes.toString(), again.check.codes.toString());
+        assertEquals(check.values.toString(), again.check.values.toString());
+        assertEquals(check.frozen.toString(), again.check.frozen.toString());
+        assertEquals(check.monitors, again.check.monitors);
+        assertEquals(check.vin, again.check.vin);
+        assertEquals(check.volts, again.check.volts, 0.001);
+        Phone.on(() -> {
+            session.store().forgetEntries();
+            session.phase = Session.Phase.IDLE;
+        });
     }
 
     /** What the emulator's phase wouldn't show by itself. */

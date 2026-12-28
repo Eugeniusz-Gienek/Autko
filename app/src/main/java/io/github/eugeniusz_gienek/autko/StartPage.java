@@ -7,7 +7,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import io.github.eugeniusz_gienek.autko.car.Check;
-import io.github.eugeniusz_gienek.autko.car.Level;
+import io.github.eugeniusz_gienek.autko.car.StartResult;
 import io.github.eugeniusz_gienek.autko.car.StartTest;
 import io.github.eugeniusz_gienek.autko.car.Value;
 
@@ -17,13 +17,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 final class StartPage extends Page {
     private enum Part { BEFORE, WATCHING, AFTER }
 
-    /** The last one, for the report. */
-    static volatile StartTest last;
-    static volatile StartTest.Grade lastGrade;
-    static volatile long lastTime;
-
     private Part part = Part.BEFORE;
     private volatile StartTest test;
+    private StartResult result;
     private volatile double now = Double.NaN;
     private TextView headline, words, volts;
     private double celsius = Double.NaN;
@@ -58,8 +54,10 @@ final class StartPage extends Page {
     }
 
     private void begin() {
-        if (session.phase != Session.Phase.DONE && session.phase != Session.Phase.NO_IGNITION) {
+        if (!session.connected() || session.phase != Session.Phase.DONE && session.phase != Session.Phase.NO_IGNITION) {
+            // Pulled out in the meantime: the first page looks for it
             at.home();
+            session.again();
             return;
         }
         Check check = session.check;
@@ -133,20 +131,14 @@ final class StartPage extends Page {
         if (part != Part.WATCHING || finished != test) return;
         session.endTask();
         part = Part.AFTER;
-        StartTest.Grade grade = grade(finished);
         if (!finished.alreadyRunning()) {
-            last = finished;
-            lastGrade = grade;
-            lastTime = System.currentTimeMillis();
-            session.store().add(finished, grade, session.pretending());
+            synchronized (finished) {
+                result = StartResult.of(finished, celsius, session.trusted || session.pretending());
+            }
+            session.start = result;
+            session.store().add(result, session.pretending());
         }
         rebuild();
-    }
-
-    private StartTest.Grade grade(StartTest test) {
-        synchronized (test) {
-            return test.grade(celsius);
-        }
     }
 
     private void after() {
@@ -157,23 +149,25 @@ final class StartPage extends Page {
             Look.add(body, Look.button(at, R.string.start_repeat, true, this::repeat), 22);
             return;
         }
-        Words.Start result = Words.start(test, grade(test));
+        Words.Start words = Words.start(result);
         CarView car = Look.add(body, new CarView(at), 4);
-        car.show(result.level, false, false, false);
-        TextView title = Look.add(body, Look.bold(at, at.getString(result.title), 26), 14);
+        car.show(words.level, false, false, false);
+        TextView title = Look.add(body, Look.bold(at, at.getString(words.title), 26), 14);
         title.setGravity(Gravity.CENTER_HORIZONTAL);
-        for (int text : result.texts) Look.add(body, Look.body(at, at.getString(text)), 12);
+        for (int text : words.texts) Look.add(body, Look.body(at, at.getString(text)), 12);
 
         LinearLayout card = Look.add(body, Look.card(at), 20);
         card.addView(Look.heading(at, R.string.start_numbers));
-        for (String[] row : Words.numbers(at, test)) card.addView(Look.pair(at, row[0], row[1]));
+        for (String[] row : Words.numbers(at, result)) card.addView(Look.pair(at, row[0], row[1]));
         Look.add(body, Look.button(at, R.string.done, true, () -> {
             at.home();
             // Now that the engine runs, there may be more to see
             session.again();
         }), 22);
         Look.add(body, Look.button(at, R.string.start_repeat, false, this::repeat), 12);
-        if (session.check != null) Look.add(body, Look.button(at, R.string.report, false, () -> at.open(new ReportPage(at))), 12);
+        Check check = session.check;
+        if (check != null) Look.add(body, Look.button(at, R.string.report, false, () -> at.open(new ReportPage(at, check, session.findings))), 12);
+        if (!result.started) Look.add(body, Look.button(at, R.string.road, false, () -> at.open(new RoadPage(at, check, session.findings))), 12);
     }
 
     private void repeat() {
@@ -196,6 +190,11 @@ final class StartPage extends Page {
     @Override
     void changed() {
         // Lost on the way: the first page explains it and looks for the adapter
+        if (part == Part.WATCHING && !session.connected()) {
+            at.home();
+            session.again();
+            return;
+        }
         switch (session.phase) {
             case SEARCHING: case BLUETOOTH_OFF: case NOT_FOUND: case CONNECTING: case CANT_CONNECT: at.home(); break;
             default:

@@ -100,7 +100,7 @@ final class CarView extends View {
         // Shadow, wheels, mirrors
         fill(R.color.car_shadow);
         canvas.drawOval(30, 142, 210, 160, paint);
-        fill(R.color.car_dark);
+        fill(R.color.car_wheel);
         canvas.drawRoundRect(46, 112, 74, 152, 9, 9, paint);
         canvas.drawRoundRect(166, 112, 194, 152, 9, 9, paint);
         fill(body);

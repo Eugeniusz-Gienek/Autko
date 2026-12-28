@@ -1,5 +1,6 @@
 package io.github.eugeniusz_gienek.autko;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.LocaleManager;
@@ -35,7 +36,7 @@ import java.util.Deque;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
-    private static final int ALLOW = 1, SWITCH_ON = 2, OPEN = 3;
+    private static final int ALLOW = 1, SWITCH_ON = 2, OPEN = 3, PLACE = 4, REMIND = 5;
 
     /** The top one is on the screen. */
     private final Deque<Page> pages = new ArrayDeque<>();
@@ -209,7 +210,7 @@ public class MainActivity extends Activity {
     private void changed() {
         if (!visible) return;
         Page page = pages.peek();
-        if (page.needsCar() && session.phase != Session.Phase.DONE) {
+        if (page.needsCar() && (session.phase != Session.Phase.DONE || !session.connected())) {
             // The connection is gone. The first page says what's going on
             home();
             return;
@@ -234,6 +235,7 @@ public class MainActivity extends Activity {
         super.onStart();
         visible = true;
         registerReceiver(bluetoothChanged, new IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED));
+        Reminder.hide(this);
         session.listen(news);
         session.start();
         pages.peek().shown();
@@ -269,7 +271,34 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(code, permissions, results);
-        session.start();
+        if (code == ALLOW) session.start();
+        if (code == PLACE && answered != null) {
+            boolean any = false;
+            for (int result : results) any |= result == PackageManager.PERMISSION_GRANTED;
+            answered.is(any);
+            answered = null;
+        }
+        if (code == REMIND) {
+            // Refused: then it doesn't ask again
+            if (!Reminder.allowed(this)) session.store().noReminder(true);
+            changed();
+        }
+    }
+
+    interface Answered {
+        void is(boolean allowed);
+    }
+
+    private Answered answered;
+
+    /** Only for "Add where I am" on the roadside page. */
+    void allowPlace(Answered answered) {
+        this.answered = answered;
+        requestPermissions(new String[] {Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION}, PLACE);
+    }
+
+    void allowReminder() {
+        if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, REMIND);
     }
 
     void settings() {

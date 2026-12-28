@@ -32,6 +32,10 @@ public final class Check {
     public String adapter = "", version = "", protocol = "", vin = "";
     /** Measured by the adapter, NaN if it can't. */
     public double volts = Double.NaN;
+    /** The adapter's volts have been compared with something better. */
+    public boolean trusted;
+    /** How much more the car's own computer measures than the adapter. NaN if it doesn't say. */
+    public double offset = Double.NaN;
     public boolean running;
     /** The engine light, or how the car would like it to be. */
     public boolean lamp;
@@ -49,7 +53,7 @@ public final class Check {
     }
 
     public Battery battery() {
-        return Battery.of(volts, running);
+        return Battery.of(volts, running, trusted);
     }
 
     /** @throws Elm.Silent if only the adapter answered: then there's still the voltage, see before() */
@@ -89,6 +93,9 @@ public final class Check {
             }
         }
         check.vin = vin(elm);
+        // Both at the same time, as well as it goes
+        double first = elm.uncorrected(), car = one(elm, Value.VOLTAGE, supported), second = elm.uncorrected();
+        if (Math.abs(first - second) < 0.15) check.offset = car - (first + second) / 2;
         // With the engine running, that's what counts. Without it the first one was better, with less switched on
         if (check.running) {
             double volts = elm.volts();

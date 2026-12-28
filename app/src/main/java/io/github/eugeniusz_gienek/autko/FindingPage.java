@@ -2,16 +2,24 @@ package io.github.eugeniusz_gienek.autko;
 
 import android.widget.LinearLayout;
 
+import io.github.eugeniusz_gienek.autko.car.Check;
 import io.github.eugeniusz_gienek.autko.car.Code;
 import io.github.eugeniusz_gienek.autko.car.Finding;
+import io.github.eugeniusz_gienek.autko.car.Level;
+
+import java.util.List;
 
 /** One trouble, explained: what it is, how bad it is, what to do. */
 final class FindingPage extends Page {
+    private final Check check;
     private final Finding finding;
+    private final List<Finding> all;
 
-    FindingPage(MainActivity at, Finding finding) {
+    FindingPage(MainActivity at, Check check, Finding finding, List<Finding> all) {
         super(at);
+        this.check = check;
         this.finding = finding;
+        this.all = all;
     }
 
     @Override
@@ -46,6 +54,7 @@ final class FindingPage extends Page {
                 Look.add(garage, Look.quiet(at, official.isEmpty() ? at.getString(R.string.no_title) : official), 2);
             }
         }
-        Look.add(body, Look.button(at, R.string.report, false, () -> at.open(new ReportPage(at))), 20);
+        if (finding.level == Level.STOP) Look.add(body, Look.button(at, R.string.road, true, () -> at.open(new RoadPage(at, check, all))), 20);
+        Look.add(body, Look.button(at, R.string.report, false, () -> at.open(new ReportPage(at, check, all))), finding.level == Level.STOP ? 12 : 20);
     }
 }

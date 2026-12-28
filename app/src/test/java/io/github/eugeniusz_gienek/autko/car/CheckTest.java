@@ -20,7 +20,14 @@ public class CheckTest {
     private static Check check(Link link) throws Exception {
         Elm elm = new Elm(link, new Log());
         elm.begin();
-        return Check.of(elm, null, step -> { });
+        Check check = Check.of(elm, null, step -> { });
+        // What the session does with every check
+        double learned = Correction.learned(check.offset);
+        if (!Double.isNaN(learned)) {
+            check.volts += learned;
+            check.trusted = true;
+        }
+        return check;
     }
 
     private static void verdict(PretendCar.Story story, Level level, Battery battery, Trouble... troubles) throws Exception {
@@ -48,6 +55,59 @@ public class CheckTest {
         verdict(PretendCar.Story.OVERHEATING, Level.STOP, Battery.CHARGING, Trouble.OVERHEATING);
         verdict(PretendCar.Story.NOT_CHARGING, Level.SOON, Battery.NOT_CHARGING, Trouble.CHARGING);
         verdict(PretendCar.Story.SEVERAL, Level.SOON, Battery.FULL, Trouble.MISFIRE, Trouble.LEAN, Trouble.NETWORK, Trouble.CATALYST);
+    }
+
+    /** A Vgate iCar Pro S said 11.1 V with 12.0 V from a power supply. */
+    @Test
+    public void adapterThatMeasuresTooLow() throws Exception {
+        for (double error : new double[] {-0.9, -0.5, 0, 0.1}) {
+            PretendCar car = new PretendCar(PretendCar.Story.HEALTHY, 0);
+            car.error = error;
+            Check check = check(car);
+            assertTrue(check.trusted);
+            assertEquals("error " + error, 12.6, check.volts, 0.21);
+            assertEquals("error " + error, Battery.FULL, check.battery());
+        }
+        // The engine runs, and it has to stay "charging"
+        PretendCar car = new PretendCar(PretendCar.Story.MISFIRE, 0);
+        car.error = -0.9;
+        assertEquals(Battery.CHARGING, check(car).battery());
+        // And a battery that's really empty is still that
+        car = new PretendCar(PretendCar.Story.WEAK_BATTERY, 0);
+        car.error = -0.9;
+        assertEquals(Battery.LOW, check(car).battery());
+    }
+
+    @Test
+    public void noFalseAlarmBeforeItHasBeenCompared() {
+        assertEquals(Battery.UNSURE, Battery.of(11.7, false, false));
+        assertEquals(Battery.UNSURE, Battery.of(11.5, false, false));
+        // At best that's 12.0 V, and a battery with that is low
+        assertEquals(Battery.LOW, Battery.of(11.1, false, false));
+        assertEquals(Battery.FULL, Battery.of(12.6, false, false));
+        assertEquals(Battery.EMPTY, Battery.of(9.8, false, false));
+        assertEquals(Battery.UNSURE, Battery.of(12.2, true, false));
+        assertEquals(Battery.NOT_CHARGING, Battery.of(11.0, true, false));
+        assertEquals(Battery.TOO_MUCH, Battery.of(15.8, true, false));
+        assertEquals(Battery.EMPTY, Battery.of(11.1, false, true));
+    }
+
+    /** Measured with a Vgate iCar Pro S at a power supply: it's always the same, so adding is right and not multiplying. */
+    @Test
+    public void realAdapter() {
+        double[][] measured = {{9, 8.1}, {10, 9.1}, {11, 10.1}, {12, 11.1}, {13, 12.1}, {14, 13.1}};
+        double learned = Correction.learned(measured[4][0] - 0.05 - measured[4][1]);
+        for (double[] each : measured) assertEquals(each[0], each[1] + learned, 0.101);
+    }
+
+    @Test
+    public void learnsOnlyWhatMakesSense() {
+        assertEquals(0.8, Correction.learned(0.81), 0.001);
+        assertEquals(0, Correction.learned(-0.2), 0.001);
+        assertEquals(0, Correction.learned(0.1), 0.001);
+        assertTrue(Double.isNaN(Correction.learned(Double.NaN)));
+        assertTrue(Double.isNaN(Correction.learned(5)));
+        assertTrue(Double.isNaN(Correction.learned(-3)));
     }
 
     @Test

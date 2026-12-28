@@ -1,0 +1,6 @@
+* Corrects adapters that show too little voltage. Many do, and that made a healthy battery an empty one
+* The report for the mechanic can be in another language than the rest of Autko
+* The last check is there even without the adapter, with its report. Pulling the adapter out doesn't wipe the answer
+* Roadside help: your assistance number, tow trucks nearby in your map app, and a message to somebody you trust, with your place if you want
+* Reminds you to take the adapter out
+* A tow truck instead of "call for help"

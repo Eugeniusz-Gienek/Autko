@@ -3,6 +3,8 @@ package io.github.eugeniusz_gienek.autko.car;
 /** What the voltage says about the battery and about what charges it. */
 public enum Battery {
     UNKNOWN(Level.FINE),
+    /** It looks bad, but many adapters measure too low, and nobody has compared this one yet. */
+    UNSURE(Level.FINE),
     // The engine is off
     FULL(Level.FINE), PARTLY(Level.LATER), LOW(Level.SOON), EMPTY(Level.SOON),
     // The engine runs
@@ -14,7 +16,16 @@ public enum Battery {
         this.level = level;
     }
 
-    public static Battery of(double volts, boolean running) {
+    /** @param trusted whether the adapter has been compared with something better, see Correction */
+    public static Battery of(double volts, boolean running, boolean trusted) {
+        Battery battery = of(volts, running);
+        if (trusted || battery.level == Level.FINE || battery == TOO_MUCH) return battery;
+        // Even if it measures as much too low as they do, it's bad: then it can be said
+        Battery best = of(volts + Correction.USUAL, running);
+        return best.level == Level.FINE ? UNSURE : best;
+    }
+
+    private static Battery of(double volts, boolean running) {
         if (Double.isNaN(volts)) return UNKNOWN;
         // Trucks and some campers have two batteries in a row
         if (volts > 18) volts /= 2;

@@ -24,9 +24,10 @@ if sys.platform == 'rp2':
     LED, ON = Pin('LED', Pin.OUT), 1
     pressed = rp2.bootsel_button
 else:
-    # Most ESP32 boards have a LED on pin 2. If yours doesn't, everything works anyway
-    LED, ON = Pin(2, Pin.OUT), 1
-    _boot = Pin(0, Pin.IN, Pin.PULL_UP)
+    # Most ESP32 boards have a LED on pin 2 (a C3 mostly on 8, on when it's low). If yours doesn't, everything works anyway
+    small = any(kind in getattr(sys.implementation, '_machine', '') for kind in ('C3', 'C6'))
+    LED, ON = (Pin(8, Pin.OUT, value=1), 0) if small else (Pin(2, Pin.OUT), 1)
+    _boot = Pin(9 if small else 0, Pin.IN, Pin.PULL_UP)
 
     def pressed():
         return not _boot.value()

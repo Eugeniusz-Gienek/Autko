@@ -31,10 +31,17 @@ No ads, no account, no tracking. It doesn't even have the internet permission.
 - **Tells if it's the battery.** The starting test watches the voltage while you start the engine. If it needed five tries and
   the battery is fine, it says so, and you don't buy a new battery for nothing
 - **A report for the mechanic**: codes with their official names, what the engine was doing when it happened, all values,
-  the car's own tests. Hold it under their nose or send it
+  the car's own tests. Hold it under their nose or send it. It can be in another language than the rest of Autko, for when the
+  mechanic doesn't speak yours
+- **Roadside help** if the car can't go on: your insurance's assistance number, tow trucks nearby in your map app, and a message
+  to somebody you trust, with your place if you want that
 - **Goes on by itself.** Ignition still off, Bluetooth off, adapter not plugged in: it says what to do, waits and continues.
   There's nothing to configure
-- **Earlier checks** stay on the phone, so you see when a battery gets weaker from month to month
+- **Earlier checks** stay on the phone with everything that was in them, so you see when a battery gets weaker from month to
+  month, and the mechanic can have the report without the adapter
+- **Measures right even if the adapter doesn't.** Many show up to a volt too little, which makes every healthy battery an empty
+  one. Autko compares it with what the car's own computer measures. With a multimeter you can also set it by hand
+- Reminds you to take the adapter out. Many fall asleep after a while, but those that don't live off the battery day and night
 - For experts: live values, a recording of everything the car can tell, and the connection log
 - A few pretend cars with different problems, to try it without a car
 
@@ -73,8 +80,10 @@ APKs are attached to the [releases](https://github.com/Eugeniusz-Gienek/Autko/re
 ## Permissions - just these
 
 - **Nearby devices** (Android 12 and newer): to find the adapter and to talk to it
-- **Location** (Android 11 and older): the same thing. Back then Android counted searching for Bluetooth devices as finding out
-  where you are. Autko doesn't look at that, and on newer phones it doesn't ask
+- **Location**, only when you tap "Add where I am" on the roadside page. It looks once, puts it into the message, and that's it.
+  On Android 11 and older it also asks at the start, because back then searching for Bluetooth devices counted as finding out where
+  you are
+- **Notifications**, only if you want the reminder to take the adapter out
 
 ## Working on it without a car
 
@@ -86,6 +95,19 @@ I don't have a car myself, so there are three ways to pretend:
 - A recording of a real car (For experts → "Record this car") can be opened in place of one. The vehicle number isn't in it
 
 If you have a car that Autko gets wrong, such a recording is the best thing you can send.
+
+## Checking the APK
+
+All APKs from here are signed with the same key. To check one with [AppVerifier](https://github.com/soupslurpr/AppVerifier), copy
+this:
+
+```
+io.github.eugeniusz_gienek.autko
+63:CA:23:91:A8:5F:27:16:50:2C:CC:BF:F5:46:C8:BE:7A:42:13:CE:A9:6A:97:58:73:84:3D:78:41:29:77:04
+```
+
+Or on a computer: `apksigner verify --print-certs autko-*.apk` should show the SHA-256 digest
+`63ca2391a85f2716502cccbff546c8be7a4213cea96a975873843d7841297704`.
 
 ## Building
 

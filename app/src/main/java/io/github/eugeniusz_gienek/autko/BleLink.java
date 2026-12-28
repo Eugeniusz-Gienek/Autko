@@ -45,6 +45,8 @@ final class BleLink extends BluetoothGattCallback implements Link {
     private final StringBuilder incoming = new StringBuilder();
     private BluetoothGattCharacteristic out;
     private int most = 20;
+    /** For somebody who isn't asking anything right now, but wants to know. */
+    private volatile Runnable whenLost;
 
     BleLink(Context context, BluetoothDevice device, String name, Log log) {
         this.context = context;
@@ -53,9 +55,13 @@ final class BleLink extends BluetoothGattCallback implements Link {
         this.log = log;
     }
 
+    void whenLost(Runnable what) {
+        whenLost = what;
+    }
+
     /** Connects and finds the serial line. */
     void open() throws IOException {
-        // "133" is Android's word for "didn't work". The second or third time it mostly does
+        // "133" is Android's word for "didn't work". The second time it mostly does
         for (int attempt = 1; ; attempt++) {
             synchronized (lock) {
                 if (closed) throw new IOException("closed");
@@ -64,13 +70,13 @@ final class BleLink extends BluetoothGattCallback implements Link {
                 // Many adapters have both kinds of Bluetooth, so it has to be said which one
                 gatt = device.connectGatt(context, false, this, BluetoothDevice.TRANSPORT_LE);
             }
-            if (waitFor(() -> connected, 12000)) break;
+            if (waitFor(() -> connected, 8000)) break;
             log.note("connecting failed, status " + result + ", try " + attempt);
             synchronized (lock) {
                 if (gatt != null) gatt.close();
                 gatt = null;
             }
-            if (attempt == 3) throw new IOException("Bluetooth status " + result);
+            if (attempt == 2) throw new IOException("Bluetooth status " + result);
             SystemClock.sleep(600);
         }
         log.note("connected");
@@ -250,6 +256,8 @@ final class BleLink extends BluetoothGattCallback implements Link {
             }
             lock.notifyAll();
         }
+        Runnable lost = whenLost;
+        if (state == BluetoothProfile.STATE_DISCONNECTED && lost != null) lost.run();
     }
 
     @Override

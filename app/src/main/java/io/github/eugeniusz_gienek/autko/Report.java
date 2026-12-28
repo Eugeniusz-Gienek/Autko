@@ -7,6 +7,7 @@ import io.github.eugeniusz_gienek.autko.car.Code;
 import io.github.eugeniusz_gienek.autko.car.CodeList;
 import io.github.eugeniusz_gienek.autko.car.Finding;
 import io.github.eugeniusz_gienek.autko.car.Judge;
+import io.github.eugeniusz_gienek.autko.car.StartResult;
 import io.github.eugeniusz_gienek.autko.car.Trouble;
 import io.github.eugeniusz_gienek.autko.car.Value;
 
@@ -27,15 +28,19 @@ final class Report {
     }
 
     final List<Part> parts = new ArrayList<>();
+    final String heading;
 
-    Report(Context c, Check check, List<Finding> findings, CodeList list) {
+    /** @param c decides on the language. It can be another one than the app's */
+    Report(Context c, Check check, List<Finding> findings, CodeList list, StartResult test) {
+        heading = c.getString(R.string.report_title);
         Part car = part(c.getString(R.string.report_car));
         car.rows.add(new String[] {c.getString(R.string.report_time), Look.when(c, check.time)});
         car.rows.add(new String[] {c.getString(R.string.report_result), c.getString(Words.headline(Judge.level(check, findings)))});
         car.rows.add(new String[] {c.getString(R.string.report_vin), check.vin.isEmpty() ? c.getString(R.string.report_not_told) : check.vin});
         car.rows.add(new String[] {c.getString(R.string.report_engine), c.getString(check.running ? R.string.report_running : R.string.report_off)});
         car.rows.add(new String[] {c.getString(R.string.report_lamp), c.getString(check.lamp ? R.string.yes : R.string.no)});
-        car.rows.add(new String[] {c.getString(R.string.report_voltage), Double.isNaN(check.volts) ? c.getString(R.string.report_not_told) : Look.volts(c, check.volts)});
+        car.rows.add(new String[] {c.getString(R.string.report_voltage), Double.isNaN(check.volts) ? c.getString(R.string.report_not_told)
+                : (check.trusted ? "" : "≈ ") + Look.volts(c, check.volts)});
 
         Part codes = part(c.getString(R.string.report_codes));
         if (check.codes.isEmpty()) codes.lines.add(c.getString(R.string.report_no_codes));
@@ -43,17 +48,17 @@ final class Report {
             Trouble trouble = list.trouble(code.name);
             if (trouble == null) trouble = Code.fromMaker(code.name) ? Trouble.MAKER : Trouble.OTHER;
             String official = list.title(code.name);
-            codes.lines.add(code.name + " · " + c.getString(Words.kind(code.kind)) + " · " + code.from + "\n" + c.getString(Words.title(trouble))
+            codes.lines.add(code.name + " · " + c.getString(Words.kind(code.kind)) + (code.from.isEmpty() ? "" : " · " + code.from) + "\n" + c.getString(Words.title(trouble))
                     + "\n" + (official.isEmpty() ? c.getString(R.string.no_title) : official));
         }
         if (!check.frozen.isEmpty()) {
             Part frozen = part(c.getString(R.string.report_frozen, check.frozenCode));
             for (Map.Entry<Value, Double> each : check.frozen.entrySet()) frozen.rows.add(row(c, each.getKey(), each.getValue()));
         }
-        if (StartPage.last != null && System.currentTimeMillis() - StartPage.lastTime < 24 * 3600 * 1000L) {
-            Part start = part(c.getString(R.string.start_test) + ", " + Look.when(c, StartPage.lastTime));
-            start.lines.add(c.getString(Words.start(StartPage.last, StartPage.lastGrade).title));
-            start.rows.addAll(Words.numbers(c, StartPage.last));
+        if (test != null) {
+            Part start = part(c.getString(R.string.start_test) + ", " + Look.when(c, test.time));
+            start.lines.add(c.getString(Words.start(test).title));
+            start.rows.addAll(Words.numbers(c, test));
         }
         Part values = part(c.getString(R.string.report_values));
         for (Map.Entry<Value, Double> each : check.values.entrySet()) values.rows.add(row(c, each.getKey(), each.getValue()));
@@ -80,11 +85,11 @@ final class Report {
     }
 
     static String value(Context c, Value value, double read) {
-        return String.format(Look.locale(c), "%." + value.digits() + "f", read) + (value.unit.isEmpty() ? "" : " " + value.unit);
+        return String.format(Look.locale(c), "%." + value.digits() + "f", read) + (value.unit.isEmpty() ? "" : " " + Look.unit(c, value.unit));
     }
 
     String text() {
-        StringBuilder text = new StringBuilder("Autko\n");
+        StringBuilder text = new StringBuilder("Autko · ").append(heading).append('\n');
         for (Part part : parts) {
             text.append('\n').append(part.title).append('\n');
             for (String line : part.lines) text.append("• ").append(line.replace("\n", "\n  ")).append('\n');

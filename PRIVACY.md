@@ -6,14 +6,18 @@ wanted to.
 What stays on your phone, in the app's own storage:
 
 - which adapter it was connected to (name and Bluetooth address), so it finds it faster next time
-- earlier checks: when, the result, the voltage, the fault codes and the numbers of starting tests. You can delete them in
-  "Earlier checks"
-- the language, if you chose one
+- earlier checks with everything that the car said, the vehicle number (VIN) included, and the numbers of starting tests. You can
+  delete them in "Earlier checks"
+- how much the adapter's voltmeter is wrong
+- the languages you chose, and the number of your roadside assistance if you saved it
 
 None of it goes into Android's cloud backup. Uninstalling Autko removes it.
 
-The vehicle number (VIN) is shown in the report for the mechanic, because mechanics need it for spare parts. It isn't stored.
-If you send the report, it's in there. It isn't in the connection log or in a recording of the car.
+The vehicle number is in the report for the mechanic, because mechanics need it for spare parts. If you send the report, it's in
+there. It isn't in the connection log or in a recording of the car.
+
+Where you are: Autko only looks when you tap "Add where I am" on the roadside page, once, and puts it into the message that you send.
+It doesn't keep it.
 
 While it searches, Android tells Autko which Bluetooth devices are nearby. They're only shown in the list for choosing an
 adapter, and forgotten afterwards.

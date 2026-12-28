@@ -28,6 +28,8 @@ public final class Elm {
     private final Log log;
     private String version = "";
     private int protocol = -1;
+    /** What has to be added to the adapter's volts, see Correction. */
+    private volatile double correction;
 
     public Elm(Link link, Log log) {
         this.link = link;
@@ -69,8 +71,21 @@ public final class Elm {
         return version;
     }
 
+    public void correct(double volts) {
+        correction = volts;
+    }
+
+    public double correction() {
+        return correction;
+    }
+
     /** Volts at the car's socket, measured by the adapter itself, so the ignition can be off. NaN if it can't. */
     public double volts() throws IOException {
+        return uncorrected() + correction;
+    }
+
+    /** The same as the adapter says it. */
+    public double uncorrected() throws IOException {
         Matcher found = VOLTS.matcher(command("ATRV", 1500));
         if (!found.find()) return Double.NaN;
         double volts = Double.parseDouble(found.group(1).replace(',', '.'));

@@ -1,0 +1,25 @@
+package io.github.eugeniusz_gienek.autko.car;
+
+/**
+ * Many adapters measure too low, some by almost a volt: a Vgate iCar Pro S says 11.1 V when it gets 12.0 V. That would
+ * make every healthy battery an empty one. The car's own computer measures, too, and better, so Autko compares.
+ */
+public final class Correction {
+    /** As much as adapters are usually wrong. */
+    static final double USUAL = 0.9;
+    /** The computer is a bit further away from the battery than the socket, so some difference is normal. */
+    private static final double NORMAL = 0.25, MOST = 1.8;
+
+    private Correction() {
+    }
+
+    /**
+     * What to add to the adapter's volts from now on. NaN if the difference says nothing.
+     *
+     * @param offset see Check.offset
+     */
+    public static double learned(double offset) {
+        if (Double.isNaN(offset) || offset > MOST || offset < -1) return Double.NaN;
+        return offset < NORMAL ? 0 : Math.round(offset * 20) / 20.0;
+    }
+}

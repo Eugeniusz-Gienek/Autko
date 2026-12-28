@@ -4,11 +4,13 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import android.app.NotificationManager;
 import android.os.SystemClock;
 import android.util.Log;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import io.github.eugeniusz_gienek.autko.car.Battery;
 import io.github.eugeniusz_gienek.autko.car.StartTest;
 import io.github.eugeniusz_gienek.autko.car.Trouble;
 
@@ -47,16 +49,15 @@ public class BluetoothTest {
         Phone.on(session::again);
         Phone.wait("checked again", 40, () -> session.phase == Session.Phase.DONE && !session.check.running);
         Phone.on(() -> at.open(new StartPage(at)));
-        StartPage.last = null;
+        session.start = null;
         Phone.tap(at, R.string.start_ready);
         Phone.wait("start now", 20, () -> Phone.all(at).contains(at.getString(R.string.start_now)));
         car("key");
-        Phone.wait("result", 60, () -> StartPage.last != null);
+        Phone.wait("result", 60, () -> session.start != null);
         Phone.picture(at, "bluetooth-2");
-        Log.i("AutkoTest", "Measured " + StartPage.last.curve.size() + " times in " + StartPage.last.curve.get(StartPage.last.curve.size() - 1)[0] + " s");
-        assertEquals(StartTest.State.STARTED, StartPage.last.state());
-        assertEquals(4, StartPage.last.attempts.size());
-        assertEquals(StartTest.Grade.STRONG, StartPage.lastGrade);
+        assertTrue(session.start.started);
+        assertEquals(4, session.start.tries);
+        assertEquals(StartTest.Grade.STRONG, session.start.grade);
         Phone.on(at::home);
 
         // Asleep, and somebody turns the key later
@@ -73,6 +74,65 @@ public class BluetoothTest {
         Phone.wait("found again", 60, () -> session.phase == Session.Phase.DONE);
         assertTrue(session.findings.isEmpty());
 
+        // An adapter that measures too low, as many do. The car knows better
+        car("error -0.9");
+        Phone.on(session::again);
+        Phone.wait("compared", 40, () -> session.phase == Session.Phase.DONE && session.check.trusted);
+        assertEquals(12.5, session.check.volts, 0.16);
+        assertEquals(Battery.FULL, session.check.battery());
+        Phone.on(() -> at.open(new VoltagePage(at)));
+        SystemClock.sleep(1500);
+        Phone.picture(at, "bluetooth-adjust");
+        Phone.tap(at, R.string.adjust_more);
+        assertTrue(session.store().byHand(session.address));
+        Phone.tap(at, R.string.adjust_auto);
+        assertFalse(session.store().byHand(session.address));
+        Phone.on(at::back);
+        car("error 0");
+        Phone.wait("back from there", 20, () -> !session.taken);
+
+        // Somebody pulls it out: the answer stays, and Autko knows
+        assertTrue(session.connected());
+        car("unplug");
+        Phone.wait("noticed", 20, () -> !session.connected());
+        assertEquals(Session.Phase.DONE, session.phase);
+        SystemClock.sleep(300);
+        assertTrue(Phone.all(at).contains(at.getString(R.string.unplugged)));
+        Phone.picture(at, "bluetooth-unplugged");
+        Phone.on(session::again);
+        Phone.wait("searching", 20, () -> session.phase == Session.Phase.SEARCHING);
+        Phone.picture(at, "bluetooth-last");
+        assertTrue(Phone.all(at).contains(at.getString(R.string.last_check)));
+        // As long as it's out, nothing may say that it has been found
+        Phone.wait("some advice", 30, () -> {
+            assertTrue(String.valueOf(session.phase), session.phase == Session.Phase.SEARCHING || session.phase == Session.Phase.NOT_FOUND);
+            return session.phase == Session.Phase.NOT_FOUND;
+        });
+        car("plug");
+        Phone.wait("and back", 60, () -> session.phase == Session.Phase.DONE);
+
+        // Pulled out in the very moment when it has been found
+        Phone.on(session::end);
+        Phone.on(session::start);
+        Phone.wait("found", 30, () -> session.phase == Session.Phase.CONNECTING);
+        car("unplug");
+        Phone.wait("not found any more", 60, () -> session.phase == Session.Phase.SEARCHING || session.phase == Session.Phase.NOT_FOUND);
+        SystemClock.sleep(5000);
+        assertTrue(String.valueOf(session.phase), session.phase == Session.Phase.SEARCHING || session.phase == Session.Phase.NOT_FOUND);
+        car("plug");
+        Phone.wait("and back once more", 90, () -> session.phase == Session.Phase.DONE);
+
+        // Leaving Autko with the adapter still in the car
+        Phone.TEST.getUiAutomation().grantRuntimePermission(Phone.CONTEXT.getPackageName(), android.Manifest.permission.POST_NOTIFICATIONS);
+        Phone.shell("input keyevent KEYCODE_HOME");
+        NotificationManager notifications = Phone.CONTEXT.getSystemService(NotificationManager.class);
+        Phone.wait("the reminder", 40, () -> notifications.getActiveNotifications().length > 0);
+        assertFalse(session.connected());
+        assertEquals(Session.Phase.DONE, session.phase);
+        MainActivity back = Phone.open();
+        Phone.wait("the reminder goes", 10, () -> notifications.getActiveNotifications().length == 0);
+        assertEquals("the answer is still there", Session.Phase.DONE, session.phase);
+
         // Bluetooth goes off and on again
         Phone.shell("svc bluetooth disable");
         Phone.wait("noticed", 60, () -> {
@@ -80,9 +140,9 @@ public class BluetoothTest {
             SystemClock.sleep(500);
             return session.phase == Session.Phase.BLUETOOTH_OFF;
         });
-        Phone.picture(at, "bluetooth-3");
+        Phone.picture(back, "bluetooth-3");
         Phone.shell("svc bluetooth enable");
         Phone.wait("back again", 90, () -> session.phase == Session.Phase.DONE);
-        Phone.close(at);
+        Phone.close(back);
     }
 }

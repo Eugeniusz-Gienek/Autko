@@ -20,6 +20,8 @@ public final class PretendCar implements Link {
     private boolean echo = true, spaces = true, headers;
     private long starting = -1;
     private int silent;
+    /** How much the adapter measures wrong. */
+    public double error;
 
     public PretendCar(Story story, int delay) {
         this.story = story;
@@ -142,7 +144,7 @@ public final class PretendCar implements Link {
                 case "ATE0": echo = false; return "OK";
                 case "ATS0": spaces = false; return "OK";
                 case "ATH1": headers = true; return "OK";
-                case "ATRV": return String.format(Locale.ROOT, "%.1fV", volts());
+                case "ATRV": return String.format(Locale.ROOT, "%.1fV", volts() + error);
                 case "ATDPN": return "A6";
                 default: return "OK";
             }

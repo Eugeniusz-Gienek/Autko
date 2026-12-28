@@ -9,7 +9,9 @@ import io.github.eugeniusz_gienek.autko.car.Code;
 import io.github.eugeniusz_gienek.autko.car.Finding;
 import io.github.eugeniusz_gienek.autko.car.Judge;
 import io.github.eugeniusz_gienek.autko.car.Level;
+import io.github.eugeniusz_gienek.autko.car.StartResult;
 import io.github.eugeniusz_gienek.autko.car.StartTest;
+import io.github.eugeniusz_gienek.autko.car.Value;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -20,33 +22,46 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 
 /** What Autko remembers, on this phone only: which adapter it was, a few settings, and the earlier checks. */
 final class Store {
-    private static final int MOST = 200;
+    private static final int MOST = 150;
 
-    /** An earlier check or starting test. */
+    /** An earlier check or an earlier starting test: one of the two is null. */
     static final class Entry {
-        long time;
-        Level level = Level.FINE;
-        double volts = Double.NaN;
-        boolean running;
-        final List<String> codes = new ArrayList<>();
-        /** Set if it was a starting test. */
-        StartTest.Grade grade;
-        double lowest = Double.NaN;
-        int tries;
-        boolean started;
+        final long time;
+        final Level level;
+        final Check check;
+        final StartResult start;
+
+        Entry(Check check, Level level) {
+            this.check = check;
+            this.level = level;
+            time = check.time;
+            start = null;
+        }
+
+        Entry(StartResult start) {
+            this.start = start;
+            level = start.level();
+            time = start.time;
+            check = null;
+        }
     }
 
     private final SharedPreferences settings;
     private final AtomicFile file;
+    private List<Entry> entries;
 
     Store(Context context) {
         settings = context.getSharedPreferences("autko", Context.MODE_PRIVATE);
         file = new AtomicFile(new File(context.getFilesDir(), "checks.json"));
     }
+
+    // ---- Settings
 
     String adapter() {
         return settings.getString("adapter", null);
@@ -56,8 +71,31 @@ final class Store {
         return settings.getString("adapterName", null);
     }
 
-    void adapter(String address, String name) {
-        settings.edit().putString("adapter", address).putString("adapterName", name).apply();
+    /** Whether it's an older one that has to be paired. */
+    boolean adapterClassic() {
+        return settings.getBoolean("adapterClassic", false);
+    }
+
+    void adapter(String address, String name, boolean classic) {
+        settings.edit().putString("adapter", address).putString("adapterName", name).putBoolean("adapterClassic", classic).apply();
+    }
+
+    /** What has to be added to this adapter's volts, NaN if nobody has compared it yet. */
+    double correction(String address) {
+        return address == null ? Double.NaN : settings.getFloat("correction " + address, Float.NaN);
+    }
+
+    /** Whether somebody has set it by hand. Then Autko doesn't know better. */
+    boolean byHand(String address) {
+        return address != null && settings.getBoolean("by hand " + address, false);
+    }
+
+    void correction(String address, double volts, boolean byHand) {
+        if (address == null) return;
+        SharedPreferences.Editor edit = settings.edit().putBoolean("by hand " + address, byHand);
+        if (Double.isNaN(volts)) edit.remove("correction " + address);
+        else edit.putFloat("correction " + address, (float) volts);
+        edit.apply();
     }
 
     /** Like "pl", or empty for the phone's own. Android 13 and newer keep that themselves. */
@@ -69,58 +107,52 @@ final class Store {
         context.getSharedPreferences("autko", Context.MODE_PRIVATE).edit().putString("language", tag).commit();
     }
 
-    /** Whether somebody has seen where the adapter belongs. */
-    boolean welcomed() {
-        return settings.getBoolean("welcomed", false);
+    /** The mechanic's language, empty for the same as everything else. */
+    String reportLanguage() {
+        return settings.getString("reportLanguage", "");
     }
 
-    void welcome() {
-        settings.edit().putBoolean("welcomed", true).apply();
+    void reportLanguage(String tag) {
+        settings.edit().putString("reportLanguage", tag).apply();
     }
+
+    /** The number of the roadside assistance, often from the insurance. */
+    String assistance() {
+        return settings.getString("assistance", "");
+    }
+
+    void assistance(String number) {
+        settings.edit().putString("assistance", number).apply();
+    }
+
+    /** Somebody has said that no reminder is needed. */
+    boolean noReminder() {
+        return settings.getBoolean("noReminder", false);
+    }
+
+    void noReminder(boolean no) {
+        settings.edit().putBoolean("noReminder", no).apply();
+    }
+
+    // ---- Earlier checks
 
     void add(Check check, List<Finding> findings, boolean pretending) {
         // A car that doesn't exist has no history
-        if (pretending) return;
-        Entry entry = new Entry();
-        entry.time = check.time;
-        entry.level = Judge.level(check, findings);
-        entry.volts = check.volts;
-        entry.running = check.running;
-        for (Code code : check.codes) if (!entry.codes.contains(code.name)) entry.codes.add(code.name);
-        add(entry);
+        if (!pretending) add(new Entry(check, Judge.level(check, findings)));
     }
 
-    void add(StartTest test, StartTest.Grade grade, boolean pretending) {
-        if (pretending) return;
-        Entry entry = new Entry();
-        entry.time = System.currentTimeMillis();
-        entry.grade = grade;
-        entry.volts = test.rest();
-        entry.lowest = test.lowest();
-        entry.tries = test.attempts.size();
-        entry.started = test.state() == StartTest.State.STARTED;
-        entry.level = grade == StartTest.Grade.WEAK || grade == StartTest.Grade.VERY_WEAK || !entry.started ? Level.SOON
-                : grade == StartTest.Grade.FAIR || entry.tries > 1 ? Level.LATER : Level.FINE;
-        add(entry);
+    void add(StartResult start, boolean pretending) {
+        if (!pretending) add(new Entry(start));
     }
 
     private synchronized void add(Entry entry) {
-        List<Entry> all = entries();
+        List<Entry> all = new ArrayList<>(entries());
         all.add(0, entry);
         while (all.size() > MOST) all.remove(all.size() - 1);
+        entries = all;
         try {
             JSONArray list = new JSONArray();
-            for (Entry each : all) {
-                JSONObject one = new JSONObject();
-                one.put("time", each.time).put("level", each.level.name()).put("running", each.running);
-                if (!Double.isNaN(each.volts)) one.put("volts", each.volts);
-                if (!each.codes.isEmpty()) one.put("codes", new JSONArray(each.codes));
-                if (each.grade != null) {
-                    one.put("grade", each.grade.name()).put("tries", each.tries).put("started", each.started);
-                    if (!Double.isNaN(each.lowest)) one.put("lowest", each.lowest);
-                }
-                list.put(one);
-            }
+            for (Entry each : all) list.put(each.check != null ? write(each.check, each.level) : write(each.start));
             FileOutputStream out = file.startWrite();
             try {
                 out.write(list.toString().getBytes(StandardCharsets.UTF_8));
@@ -135,33 +167,127 @@ final class Store {
 
     /** The newest first. */
     synchronized List<Entry> entries() {
+        if (entries == null) entries = read();
+        return entries;
+    }
+
+    /** The newest check, null if there's none. */
+    Entry last() {
+        for (Entry entry : entries()) if (entry.check != null) return entry;
+        return null;
+    }
+
+    /** The starting test that belongs to a check: the closest one within half a day. */
+    StartResult start(long time) {
+        StartResult closest = null;
+        for (Entry entry : entries()) {
+            if (entry.start == null || Math.abs(entry.time - time) > 12 * 3600 * 1000L) continue;
+            if (closest == null || Math.abs(entry.time - time) < Math.abs(closest.time - time)) closest = entry.start;
+        }
+        return closest;
+    }
+
+    synchronized void forgetEntries() {
+        entries = new ArrayList<>();
+        file.delete();
+    }
+
+    private List<Entry> read() {
         List<Entry> all = new ArrayList<>();
         try {
             JSONArray list = new JSONArray(new String(file.readFully(), StandardCharsets.UTF_8));
             for (int i = 0; i < list.length(); i++) {
-                JSONObject one = list.getJSONObject(i);
-                Entry entry = new Entry();
-                entry.time = one.getLong("time");
-                entry.level = Level.valueOf(one.getString("level"));
-                entry.running = one.optBoolean("running");
-                entry.volts = one.optDouble("volts");
-                JSONArray codes = one.optJSONArray("codes");
-                for (int n = 0; codes != null && n < codes.length(); n++) entry.codes.add(codes.getString(n));
-                if (one.has("grade")) {
-                    entry.grade = StartTest.Grade.valueOf(one.getString("grade"));
-                    entry.lowest = one.optDouble("lowest");
-                    entry.tries = one.optInt("tries");
-                    entry.started = one.optBoolean("started");
+                try {
+                    all.add(read(list.getJSONObject(i)));
+                } catch (JSONException | IllegalArgumentException e) {
+                    // From another version. The rest may be fine
                 }
-                all.add(entry);
             }
-        } catch (IOException | JSONException | IllegalArgumentException e) {
+        } catch (IOException | JSONException e) {
             // None yet
         }
         return all;
     }
 
-    synchronized void forgetEntries() {
-        file.delete();
+    private static void put(JSONObject one, String name, double value) throws JSONException {
+        if (!Double.isNaN(value) && !Double.isInfinite(value)) one.put(name, value);
+    }
+
+    private static JSONObject write(StartResult start) throws JSONException {
+        JSONObject one = new JSONObject().put("time", start.time).put("grade", start.grade.name()).put("tries", start.tries).put("started", start.started);
+        put(one, "volts", start.rest);
+        put(one, "lowest", start.lowest);
+        put(one, "after", start.after);
+        put(one, "longest", start.longest);
+        return one;
+    }
+
+    private static JSONObject write(Check check, Level level) throws JSONException {
+        JSONObject one = new JSONObject().put("time", check.time).put("level", level.name()).put("running", check.running).put("trusted", check.trusted)
+                .put("lamp", check.lamp).put("adapter", check.adapter).put("version", check.version).put("protocol", check.protocol).put("vin", check.vin);
+        put(one, "volts", check.volts);
+        JSONArray codes = new JSONArray();
+        for (Code code : check.codes) codes.put(code.name + " " + code.kind + " " + code.from);
+        one.put("codes", codes).put("values", write(check.values));
+        if (!check.frozen.isEmpty()) one.put("frozenCode", check.frozenCode).put("frozen", write(check.frozen));
+        JSONObject monitors = new JSONObject();
+        for (Map.Entry<Check.Monitor, Boolean> each : check.monitors.entrySet()) monitors.put(each.getKey().name(), each.getValue());
+        return one.put("monitors", monitors);
+    }
+
+    private static JSONObject write(Map<Value, Double> values) throws JSONException {
+        JSONObject all = new JSONObject();
+        for (Map.Entry<Value, Double> each : values.entrySet()) put(all, each.getKey().name(), each.getValue());
+        return all;
+    }
+
+    private static void read(JSONObject from, Map<Value, Double> into) throws JSONException {
+        if (from == null) return;
+        for (Iterator<String> names = from.keys(); names.hasNext(); ) {
+            String name = names.next();
+            into.put(Value.valueOf(name), from.getDouble(name));
+        }
+    }
+
+    private static Entry read(JSONObject one) throws JSONException {
+        if (one.has("grade")) {
+            StartResult start = new StartResult();
+            start.time = one.getLong("time");
+            start.grade = StartTest.Grade.valueOf(one.getString("grade"));
+            start.rest = one.optDouble("volts");
+            start.lowest = one.optDouble("lowest");
+            start.after = one.optDouble("after");
+            start.longest = one.optDouble("longest", 0);
+            start.tries = one.optInt("tries");
+            start.started = one.optBoolean("started");
+            return new Entry(start);
+        }
+        Check check = new Check();
+        check.time = one.getLong("time");
+        check.running = one.optBoolean("running");
+        check.trusted = one.optBoolean("trusted");
+        check.lamp = one.optBoolean("lamp");
+        check.volts = one.optDouble("volts");
+        check.adapter = one.optString("adapter");
+        check.version = one.optString("version");
+        check.protocol = one.optString("protocol");
+        check.vin = one.optString("vin");
+        check.frozenCode = one.optString("frozenCode");
+        JSONArray codes = one.optJSONArray("codes");
+        for (int i = 0; codes != null && i < codes.length(); i++) {
+            // 0.1.0 only wrote down the names
+            String[] code = codes.getString(i).split(" ");
+            check.codes.add(new Code(code[0], code.length > 1 ? Code.Kind.valueOf(code[1]) : Code.Kind.STORED, code.length > 2 ? code[2] : ""));
+        }
+        read(one.optJSONObject("values"), check.values);
+        read(one.optJSONObject("frozen"), check.frozen);
+        JSONObject monitors = one.optJSONObject("monitors");
+        if (monitors != null) {
+            for (Iterator<String> names = monitors.keys(); names.hasNext(); ) {
+                String name = names.next();
+                check.monitors.put(Check.Monitor.valueOf(name), monitors.getBoolean(name));
+            }
+        }
+        return new Entry(check, Level.valueOf(one.getString("level")));
     }
 }

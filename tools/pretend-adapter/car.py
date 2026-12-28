@@ -25,6 +25,8 @@ VALUES = {0x04: 1, 0x05: 1, 0x06: 1, 0x07: 1, 0x0B: 1, 0x0C: 2, 0x0D: 1, 0x0E: 1
 
 class Car:
     def __init__(self, story='healthy'):
+        # How much the adapter measures wrong. Many real ones say 0.5 to 0.9 V too little
+        self.error = 0
         self.tell(story)
 
     def tell(self, story):
@@ -188,7 +190,7 @@ class Car:
             if command == 'ATE0': self.echo = False
             elif command == 'ATS0': self.spaces = False
             elif command == 'ATH1': self.headers = True
-            elif command == 'ATRV': return '%.1fV' % self.volts()
+            elif command == 'ATRV': return '%.1fV' % (self.volts() + self.error)
             elif command == 'ATDPN': return 'A6'
             return 'OK'
         try:

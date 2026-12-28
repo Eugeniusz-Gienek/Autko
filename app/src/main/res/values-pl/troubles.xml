@@ -3,7 +3,7 @@
 <resources>
     <string name="t_misfire">Silnik przerywa</string>
     <string name="t_misfire_means">W jednym lub kilku cylindrach paliwo nie spala się tak, jak powinno. Silnik może szarpać, słabiej ciągnąć albo więcej palić. Najczęściej winna jest zużyta świeca zapłonowa lub cewka, a ich wymiana trwa krótko.</string>
-    <string name="t_misfire_do">Jedź spokojnie i nie odkładaj naprawy, bo można w ten sposób zniszczyć katalizator, a to drogie. Jeśli kontrolka silnika miga albo auto mocno szarpie, zatrzymaj się i wezwij pomoc.</string>
+    <string name="t_misfire_do">Jedź spokojnie i nie odkładaj naprawy, bo można w ten sposób zniszczyć katalizator, a to drogie. Jeśli kontrolka silnika miga albo auto mocno szarpie, zatrzymaj się i zamów lawetę.</string>
     <string name="t_ignition">Usterka zapłonu</string>
     <string name="t_ignition_means">Część odpowiedzialna za iskrę w silniku zgłasza problem. Silnik może ciężko odpalać, szarpać albo tracić moc.</string>
     <string name="t_ignition_do">Zwykle chodzi o cewkę zapłonową, świecę lub przewód. Przy wilgotnej pogodzie bywa gorzej.</string>
@@ -36,13 +36,13 @@
     <string name="t_coolant_do">Obserwuj temperaturę na desce rozdzielczej. Jeśli wejdzie na czerwone pole albo zapali się czerwona kontrolka, od razu się zatrzymaj i pozwól silnikowi ostygnąć. Nigdy nie otwieraj układu chłodzenia, gdy jest gorący.</string>
     <string name="t_overheating">Silnik jest za gorący</string>
     <string name="t_overheating_means">Silnik jest lub był gorętszy, niż może wytrzymać. Dalsza jazda może go trwale zniszczyć.</string>
-    <string name="t_overheating_do">Zatrzymaj się w bezpiecznym miejscu i wyłącz silnik. Nie otwieraj maski, jeśli widać parę, i nigdy nie odkręcaj korka płynu chłodniczego na gorąco: można się ciężko poparzyć. Wezwij pomoc.</string>
+    <string name="t_overheating_do">Zatrzymaj się w bezpiecznym miejscu i wyłącz silnik. Nie otwieraj maski, jeśli widać parę, i nigdy nie odkręcaj korka płynu chłodniczego na gorąco: można się ciężko poparzyć. Do warsztatu zawiezie je laweta.</string>
     <string name="t_fan">Usterka wentylatora chłodnicy</string>
     <string name="t_fan_means">Wentylator chłodzący silnik zgłasza problem. Ma to znaczenie głównie w korkach i latem.</string>
     <string name="t_fan_do">Obserwuj temperaturę na desce rozdzielczej, zwłaszcza w korku. Jeśli będzie za wysoka, zatrzymaj się i pozwól silnikowi ostygnąć.</string>
     <string name="t_oil_pressure">Za niskie ciśnienie oleju</string>
     <string name="t_oil_pressure_means">Bez odpowiedniego ciśnienia oleju silnik może zniszczyć się w kilka minut.</string>
-    <string name="t_oil_pressure_do">Wyłącz silnik. Sprawdź poziom oleju, gdy auto stoi równo, i dolej, jeśli jest za niski. Jeśli czerwona kontrolka oleju nadal świeci lub wraca, nie uruchamiaj silnika i wezwij pomoc.</string>
+    <string name="t_oil_pressure_do">Wyłącz silnik. Sprawdź poziom oleju, gdy auto stoi równo, i dolej, jeśli jest za niski. Jeśli czerwona kontrolka oleju nadal świeci lub wraca, nie uruchamiaj silnika i zamów lawetę.</string>
     <string name="t_oil">Coś jest nie tak z olejem silnikowym</string>
     <string name="t_oil_means">Problem zgłasza poziom, temperatura albo czujnik oleju silnikowego.</string>
     <string name="t_oil_do">Sprawdź poziom oleju, gdy auto stoi równo, a silnik jest wyłączony od kilku minut. Jeśli zapali się czerwona kontrolka oleju, natychmiast wyłącz silnik.</string>
@@ -129,7 +129,7 @@
     <string name="t_key_do">Spróbuj zapasowego kluczyka i trzymaj inne klucze i karty z daleka. Przyczyną może być też pusta bateria w kluczyku.</string>
     <string name="t_high_voltage">Usterka napędu elektrycznego</string>
     <string name="t_high_voltage_means">Duża bateria, silnik elektryczny albo coś, co do nich należy, zgłasza problem.</string>
-    <string name="t_high_voltage_do">Nigdy nie dotykaj pomarańczowych przewodów ani części napędu elektrycznego, napięcie jest tam śmiertelne. Jeśli auto pokazuje czerwone ostrzeżenie, zatrzymaj się, wysiądź i wezwij pomoc.</string>
+    <string name="t_high_voltage_do">Nigdy nie dotykaj pomarańczowych przewodów ani części napędu elektrycznego, napięcie jest tam śmiertelne. Jeśli auto pokazuje czerwone ostrzeżenie, zatrzymaj się, wysiądź, odejdź kawałek i zamów lawetę.</string>
     <string name="t_fuel_level">Wskaźnik paliwa może pokazywać źle</string>
     <string name="t_fuel_level_means">Czujnik w zbiorniku zgłasza problem, więc auto nie ma pewności, ile paliwa zostało.</string>
     <string name="t_fuel_level_do">Tankuj trochę wcześniej niż zwykle, żeby nie zabrakło go w drodze.</string>

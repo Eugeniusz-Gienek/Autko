@@ -24,12 +24,15 @@ final class ExpertsPage extends Page {
 
     @Override
     void build() {
-        boolean car = session.phase == Session.Phase.DONE;
+        boolean car = session.phase == Session.Phase.DONE && session.connected();
         if (!car) Look.add(body, Look.quiet(at, at.getString(R.string.experts_no_car)), 4);
         if (car) {
             Look.add(body, Look.entry(at, R.drawable.ic_expert, R.color.accent, at.getString(R.string.live), at.getString(R.string.live_text), () -> at.open(new LivePage(at))), 4);
-            Look.add(body, Look.entry(at, R.drawable.ic_report, R.color.accent, at.getString(R.string.report_title), at.getString(R.string.report_expert), () -> at.open(new ReportPage(at))), 10);
+            Look.add(body, Look.entry(at, R.drawable.ic_report, R.color.accent, at.getString(R.string.report_title), at.getString(R.string.report_expert), () -> at.open(new ReportPage(at, session.check, session.findings))), 10);
             Look.add(body, Look.entry(at, R.drawable.ic_record, R.color.accent, at.getString(R.string.record), at.getString(R.string.record_text), () -> at.open(new RecordPage(at))), 10);
+        }
+        if (session.connected() && !session.pretending() && (car || session.phase == Session.Phase.NO_IGNITION)) {
+            Look.add(body, Look.entry(at, R.drawable.ic_battery, R.color.accent, at.getString(R.string.adjust), at.getString(R.string.adjust_short), () -> at.open(new VoltagePage(at))), 10);
         }
         Look.add(body, Look.entry(at, R.drawable.ic_open, R.color.accent, at.getString(R.string.replay), at.getString(R.string.replay_text), () -> at.openFile(this::replay)), 10);
         Look.add(body, Look.entry(at, R.drawable.ic_history, R.color.accent, at.getString(R.string.log), at.getString(R.string.log_text), this::shareLog), 10);

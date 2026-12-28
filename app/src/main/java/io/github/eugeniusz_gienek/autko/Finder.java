@@ -30,6 +30,8 @@ final class Finder extends ScanCallback {
         final boolean classic;
         final long since = SystemClock.elapsedRealtime();
         int strength;
+        /** When it was heard the last time. One that has been pulled out goes silent. */
+        volatile long heard = since;
 
         Near(BluetoothDevice device, String name, boolean classic, int strength) {
             this.device = device;
@@ -82,6 +84,7 @@ final class Finder extends ScanCallback {
                 if (near.likely) log.note("found \"" + near.name + "\", " + result.getRssi() + " dBm");
             }
             near.strength = result.getRssi();
+            near.heard = SystemClock.elapsedRealtime();
         }
     }
 
@@ -99,6 +102,7 @@ final class Finder extends ScanCallback {
     List<Near> seen() {
         List<Near> all;
         synchronized (seen) {
+            seen.values().removeIf(near -> SystemClock.elapsedRealtime() - near.heard > 12000);
             all = new ArrayList<>(seen.values());
         }
         all.sort((a, b) -> a.likely != b.likely ? a.likely ? -1 : 1 : b.strength - a.strength);

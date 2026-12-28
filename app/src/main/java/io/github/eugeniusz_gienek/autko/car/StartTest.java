@@ -14,7 +14,7 @@ import java.util.List;
 public final class StartTest {
     public enum State { RESTING, READY, CRANKING, STARTED }
 
-    public enum Grade { STRONG, FAIR, WEAK, VERY_WEAK, TOO_QUICK }
+    public enum Grade { STRONG, FAIR, WEAK, VERY_WEAK, TOO_QUICK, /** Weak, but maybe it's only the adapter that measures too low. */ UNSURE }
 
     /** One try of the starter. */
     public static final class Attempt {
@@ -123,7 +123,11 @@ public final class StartTest {
     }
 
     public Grade grade(double celsius) {
-        double lowest = lowest(), limit = limit(celsius);
+        return grade(lowest(), celsius);
+    }
+
+    static Grade grade(double lowest, double celsius) {
+        double limit = limit(celsius);
         if (Double.isNaN(lowest)) return Grade.TOO_QUICK;
         if (lowest >= limit + 0.5) return Grade.STRONG;
         if (lowest >= limit) return Grade.FAIR;

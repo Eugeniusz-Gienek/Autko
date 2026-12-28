@@ -5,7 +5,7 @@ import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
-import android.text.format.DateUtils;
+import android.text.format.DateFormat;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -16,6 +16,8 @@ import android.widget.TextView;
 
 import io.github.eugeniusz_gienek.autko.car.Level;
 
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.Locale;
 
 /** The few building blocks that all pages are made of. Large, calm, and the same everywhere. */
@@ -59,11 +61,31 @@ final class Look {
     }
 
     static String volts(Context c, double volts) {
-        return String.format(locale(c), "%.1f V", volts);
+        return String.format(locale(c), "%.1f ", volts) + unit(c, "V");
+    }
+
+    /** km/h is км/год in Ukrainian, and so on. */
+    static String unit(Context c, String unit) {
+        switch (unit) {
+            case "V": return c.getString(R.string.u_volt);
+            case "km/h": return c.getString(R.string.u_kmh);
+            case "/min": return c.getString(R.string.u_rpm);
+            case "kPa": return c.getString(R.string.u_kpa);
+            case "g/s": return c.getString(R.string.u_gs);
+            case "l/h": return c.getString(R.string.u_lh);
+            case "s": return c.getString(R.string.u_s);
+            case "min": return c.getString(R.string.u_min);
+            case "km": return c.getString(R.string.u_km);
+            case "Nm": return c.getString(R.string.u_nm);
+            default: return unit;
+        }
     }
 
     static String when(Context c, long time) {
-        return DateUtils.formatDateTime(c, time, DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_WEEKDAY | DateUtils.FORMAT_ABBREV_ALL | DateUtils.FORMAT_SHOW_TIME);
+        // In the language of c, which isn't always the app's: a report can have its own
+        Locale locale = locale(c);
+        String pattern = DateFormat.getBestDateTimePattern(locale, DateFormat.is24HourFormat(c) ? "EEEdMMMHHmm" : "EEEdMMMhmma");
+        return new SimpleDateFormat(pattern, locale).format(new Date(time));
     }
 
     static TextView text(Context c, CharSequence text, float size, int color) {

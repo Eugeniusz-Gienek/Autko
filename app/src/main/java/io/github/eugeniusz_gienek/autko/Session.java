@@ -15,12 +15,14 @@ import android.os.SystemClock;
 
 import io.github.eugeniusz_gienek.autko.car.Check;
 import io.github.eugeniusz_gienek.autko.car.CodeList;
+import io.github.eugeniusz_gienek.autko.car.Correction;
 import io.github.eugeniusz_gienek.autko.car.Elm;
 import io.github.eugeniusz_gienek.autko.car.Finding;
 import io.github.eugeniusz_gienek.autko.car.Judge;
 import io.github.eugeniusz_gienek.autko.car.Link;
 import io.github.eugeniusz_gienek.autko.car.Log;
 import io.github.eugeniusz_gienek.autko.car.PretendCar;
+import io.github.eugeniusz_gienek.autko.car.StartResult;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -85,6 +87,12 @@ final class Session {
     /** The battery, as soon as it's known. */
     volatile double volts = Double.NaN;
     volatile String adapter = "";
+    /** The one that it's connected to. */
+    volatile String address;
+    /** The adapter's volts have been compared with something better. */
+    volatile boolean trusted;
+    /** The newest starting test since Autko has been opened, a pretended one included. */
+    volatile StartResult start;
     volatile List<Finder.Near> nearby = Collections.emptyList();
     /** Someone is running a Task. */
     volatile boolean taken;
@@ -97,7 +105,7 @@ final class Session {
     private volatile int round;
     private volatile boolean stopTask;
     private Listener listener;
-    private final Runnable leave = this::end;
+    private final Runnable leave = this::rest;
     private Link pretend;
 
     private Session(Context context) {
@@ -175,6 +183,11 @@ final class Session {
             case IDLE: case NO_BLUETOOTH: case NEEDS_PERMISSION: case BLUETOOTH_OFF: case LOCATION_OFF: case NO_ADAPTER:
                 go();
                 break;
+            case DONE:
+                // The answer stays for a while, for the mechanic or for a second look. Later on a new one is wanted
+                Check known = check;
+                if (!connected() && known != null && System.currentTimeMillis() - known.time > 30 * 60000) go();
+                break;
             default:
         }
     }
@@ -201,9 +214,40 @@ final class Session {
     }
 
     void forgetAdapter() {
-        store.adapter(null, null);
+        store.adapter(null, null, false);
         end();
         start();
+    }
+
+    boolean connected() {
+        return link != null;
+    }
+
+    /** Lets go of the adapter, but the answer stays. */
+    private void rest() {
+        if (phase != Phase.DONE) {
+            end();
+            return;
+        }
+        boolean stillThere = connected() && !pretending();
+        round++;
+        stopTask = true;
+        Link old = link;
+        link = null;
+        if (old != null) old.close();
+        if (stillThere) Reminder.show(context);
+        tell();
+    }
+
+    /** Somebody has pulled the adapter out, or the phone is too far away. */
+    private void dropped(Link which) {
+        main.post(() -> {
+            // While it's asking something, it notices that anyway
+            if (link != which || taken || phase != Phase.DONE) return;
+            link = null;
+            which.close();
+            tell();
+        });
     }
 
     /** Lets go of everything. */
@@ -218,6 +262,7 @@ final class Session {
         check = null;
         findings = Collections.emptyList();
         volts = Double.NaN;
+        start = null;
         set(Phase.IDLE);
     }
 
@@ -269,7 +314,10 @@ final class Session {
         if (old != null) old.close();
         int mine = round;
         main.post(() -> {
-            if (mine == round) go();
+            if (mine != round) return;
+            // There was an answer already: that doesn't get worse by a missing adapter
+            if (phase == Phase.DONE) tell();
+            else go();
         });
     }
 
@@ -285,6 +333,9 @@ final class Session {
                 link = found;
                 adapter = found.name();
                 elm = new Elm(found, log);
+                double correction = store.correction(address);
+                trusted = !Double.isNaN(correction);
+                elm.correct(trusted ? correction : 0);
                 set(Phase.CHECKING);
                 elm.begin();
             }
@@ -300,6 +351,7 @@ final class Session {
     private Link pretendLink(int mine) {
         set(Phase.SEARCHING);
         SystemClock.sleep(900);
+        address = null;
         return mine == round ? pretend : null;
     }
 
@@ -311,12 +363,14 @@ final class Session {
         };
         Check begun = Check.before(elm, progress);
         begun.adapter = adapter;
+        begun.trusted = trusted;
         volts = begun.volts;
         tell();
         while (mine == round) {
             try {
                 Check done = Check.of(elm, begun, progress);
                 if (mine != round) return;
+                compare(done);
                 findings = Judge.findings(done, codes());
                 volts = done.volts;
                 check = done;
@@ -336,6 +390,26 @@ final class Session {
                 begun.values.clear();
             }
         }
+    }
+
+    /** The car's computer measures the voltage, too. If the adapter is always too low, that comes out here. */
+    private void compare(Check done) {
+        if (store.byHand(address)) return;
+        double learned = Correction.learned(done.offset);
+        if (Double.isNaN(learned)) return;
+        log.note("the car measures " + Math.round(done.offset * 100) / 100.0 + " V more, correction " + learned);
+        done.volts += learned - elm.correction();
+        elm.correct(learned);
+        store.correction(address, learned, false);
+        done.trusted = trusted = true;
+    }
+
+    /** Somebody with a multimeter knows better. NaN: Autko finds out by itself again. */
+    void correct(double volts) {
+        store.correction(address, volts, !Double.isNaN(volts));
+        trusted = !Double.isNaN(volts);
+        Elm now = elm;
+        if (now != null) now.correct(trusted ? volts : 0);
     }
 
     static String[] permissions() {
@@ -383,7 +457,8 @@ final class Session {
                 continue;
             }
             adapter = near.name;
-            if (failures == 0) set(Phase.CONNECTING);
+            // An old one that's paired hasn't been found by that, it may be anywhere. So nothing gets promised
+            if (failures == 0 && (!near.classic || chosen != null)) set(Phase.CONNECTING);
             log.note("connecting to \"" + near.name + "\"");
             Link open = null;
             try {
@@ -398,8 +473,10 @@ final class Session {
                     // So that end() can interrupt it
                     opening = ble;
                     ble.open();
+                    ble.whenLost(() -> dropped(ble));
                 }
-                store.adapter(near.device.getAddress(), near.name);
+                address = near.device.getAddress();
+                store.adapter(address, near.name, near.classic);
                 return open;
             } catch (BleLink.NoAdapter e) {
                 open.close();
@@ -430,7 +507,7 @@ final class Session {
         if (!quietly) set(Phase.SEARCHING);
         Finder finder = new Finder(bluetooth, log);
         String known = store.adapter();
-        long start = SystemClock.elapsedRealtime();
+        long start = SystemClock.elapsedRealtime(), searching = start;
         List<Finder.Near> paired;
         try {
             paired = old ? finder.paired() : new ArrayList<>();
@@ -455,6 +532,7 @@ final class Session {
                 if (wanted != null) return wanted;
                 List<Finder.Near> likely = new ArrayList<>();
                 for (Finder.Near near : seen) {
+                    if (now - near.heard > 2500) continue;
                     if (near.device.getAddress().equals(known)) return near;
                     if (near.likely) likely.add(near);
                 }
@@ -467,10 +545,21 @@ final class Session {
                 // An old one doesn't show itself, one has to try
                 if (likely.isEmpty() && waited > 4000) {
                     for (Finder.Near near : paired) {
-                        if (near.device.getAddress().equals(known) || paired.size() == 1) return near;
+                        if (known == null ? paired.size() == 1 : store.adapterClassic() && near.device.getAddress().equals(known)) return near;
                     }
                 }
+                // It didn't work, and now it's silent. So it's gone, and "found" would be wrong
+                if ((phase == Phase.CONNECTING || phase == Phase.CANT_CONNECT) && waited > 3000 && likely.isEmpty()) {
+                    set(Phase.SEARCHING);
+                    start = now;
+                }
                 if (phase == Phase.SEARCHING && waited > 14000) set(Phase.NOT_FOUND);
+                // Android quietly stops listening after some minutes, and somebody may be looking for the adapter that long
+                if (now - searching > 240000) {
+                    searching = now;
+                    finder.stop();
+                    finder.start();
+                }
                 if (waited % 3000 < 150 && obstacle(bluetooth) != null) return null;
                 if (finder.error() != 0 && waited > 8000) return null;
             }

@@ -3,7 +3,7 @@
 <resources>
     <string name="t_misfire">The engine misfires</string>
     <string name="t_misfire_means">The fuel in one or more cylinders doesn\'t burn as it should. The engine may shake, pull badly or use more fuel. Most often it\'s a worn spark plug or ignition coil, which are quick to replace.</string>
-    <string name="t_misfire_do">Drive gently and don\'t put it off, because it can ruin the catalytic converter, and that\'s expensive. If the engine light is flashing or the car shakes strongly, stop and call for help.</string>
+    <string name="t_misfire_do">Drive gently and don\'t put it off, because it can ruin the catalytic converter, and that\'s expensive. If the engine light is flashing or the car shakes strongly, stop and have it towed.</string>
     <string name="t_ignition">A fault in the ignition</string>
     <string name="t_ignition_means">The part that makes the spark in the engine reports a problem. The engine may be hard to start, shake or lose power.</string>
     <string name="t_ignition_do">It\'s usually an ignition coil, a spark plug or a cable. Damp weather can make it worse.</string>
@@ -36,13 +36,13 @@
     <string name="t_coolant_do">Keep an eye on the temperature on the dashboard. If it goes into the red or a red lamp comes on, stop right away and let the engine cool down. Never open the cooling system while it\'s hot.</string>
     <string name="t_overheating">The engine is too hot</string>
     <string name="t_overheating_means">The engine is or was hotter than it can stand. If you drive on, it can break for good.</string>
-    <string name="t_overheating_do">Stop somewhere safe and switch the engine off. Don\'t open the bonnet if you see steam, and never open the coolant cap while it\'s hot: it can burn you badly. Call for help.</string>
+    <string name="t_overheating_do">Stop somewhere safe and switch the engine off. Don\'t open the bonnet if you see steam, and never open the coolant cap while it\'s hot: it can burn you badly. A tow truck brings it to a garage.</string>
     <string name="t_fan">A fault with the cooling fan</string>
     <string name="t_fan_means">The fan that cools the engine reports a problem. That matters most in traffic jams and in summer.</string>
     <string name="t_fan_do">Watch the temperature on the dashboard, above all when standing in traffic. If it gets too high, stop and let the engine cool down.</string>
     <string name="t_oil_pressure">The oil pressure is too low</string>
     <string name="t_oil_pressure_means">Without enough oil pressure an engine breaks within minutes.</string>
-    <string name="t_oil_pressure_do">Switch the engine off now. Check the oil level when the car stands level, and top it up if it\'s low. If the red oil lamp stays on or comes back, don\'t start the engine again and call for help.</string>
+    <string name="t_oil_pressure_do">Switch the engine off now. Check the oil level when the car stands level, and top it up if it\'s low. If the red oil lamp stays on or comes back, don\'t start the engine again and have the car towed.</string>
     <string name="t_oil">Something about the engine oil</string>
     <string name="t_oil_means">The level, the temperature or a sensor of the engine oil reports a problem.</string>
     <string name="t_oil_do">Check the oil level when the car stands level and the engine has been off for a few minutes. If the red oil lamp comes on, switch the engine off at once.</string>
@@ -129,7 +129,7 @@
     <string name="t_key_do">Try the spare key, and keep other keys and cards away from it. An empty battery in the key can be the reason, too.</string>
     <string name="t_high_voltage">A fault in the electric drive</string>
     <string name="t_high_voltage_means">The big battery, an electric motor or something that belongs to them reports a problem.</string>
-    <string name="t_high_voltage_do">Never touch the orange cables or parts of the electric drive, the voltage there is deadly. If the car shows a red warning, stop, get out and call for help.</string>
+    <string name="t_high_voltage_do">Never touch the orange cables or parts of the electric drive, the voltage there is deadly. If the car shows a red warning, stop, get out, keep some distance and have it towed.</string>
     <string name="t_fuel_level">The fuel gauge may show something wrong</string>
     <string name="t_fuel_level_means">The sensor in the tank reports a problem, so the car isn\'t sure how much fuel is left.</string>
     <string name="t_fuel_level_do">Fill up a bit earlier than usual, so you don\'t run out on the way.</string>

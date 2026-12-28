@@ -45,6 +45,19 @@ public class StartTestTest {
     }
 
     @Test
+    public void unsureWithAnAdapterThatNobodyHasCompared() {
+        StartTest test = run(11.7, 30, 9.3, 20, 11.5, 5, 13.3, 50);
+        assertEquals(StartTest.Grade.WEAK, StartResult.of(test, 20, true).grade);
+        StartResult result = StartResult.of(test, 20, false);
+        assertEquals(StartTest.Grade.UNSURE, result.grade);
+        assertEquals(Level.LATER, result.level());
+        assertEquals(StartTest.Grade.VERY_WEAK, StartResult.of(run(11.7, 30, 6.5, 20, 13.3, 50), 20, false).grade);
+        assertEquals(1, result.tries);
+        assertEquals(1.9, result.longest, 0.11);
+        assertTrue(result.started);
+    }
+
+    @Test
     public void nothingHappens() {
         StartTest test = run(12.6, 30, 12.1, 50, 12.0, 50);
         assertEquals(StartTest.State.READY, test.state());

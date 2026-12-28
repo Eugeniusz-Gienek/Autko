@@ -19,6 +19,7 @@
     <color name="car">#5FB4BD</color>
     <color name="car_asleep">#71808A</color>
     <color name="car_dark">#14191B</color>
+    <color name="car_wheel">#47545B</color>
     <color name="car_glass">#2C4A50</color>
     <color name="car_light">#FFFDF6</color>
     <color name="car_shadow">#40000000</color>

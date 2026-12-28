@@ -12,6 +12,8 @@ import io.github.eugeniusz_gienek.autko.car.Finding;
 import io.github.eugeniusz_gienek.autko.car.Judge;
 import io.github.eugeniusz_gienek.autko.car.Level;
 
+import java.util.List;
+
 /** The answer to "How's my car?", and everything that's in the way of it. */
 final class HomePage extends Page {
     private CarView car;
@@ -53,7 +55,8 @@ final class HomePage extends Page {
         Check check = session.check;
         // Only if there's really something new, or somebody's finger lands on something else
         String now = phase + " " + (phase == Session.Phase.CHECKING ? session.step : "") + (phase == Session.Phase.DONE && check != null ? check.time : 0)
-                + (phase == Session.Phase.NO_IGNITION ? session.volts : "") + (phase == Session.Phase.CHOOSE ? session.nearby.size() : "") + session.pretending();
+                + (phase == Session.Phase.NO_IGNITION ? session.volts : "") + (phase == Session.Phase.CHOOSE ? session.nearby.size() : "") + session.pretending()
+                + session.connected() + Reminder.allowed(at);
         if (now.equals(showing)) return;
         showing = now;
         rest.removeAllViews();
@@ -62,6 +65,7 @@ final class HomePage extends Page {
             case IDLE: case SEARCHING:
                 face(null, true, false, false);
                 say(R.string.searching, at.getString(R.string.searching_text));
+                last();
                 break;
             case NO_BLUETOOTH:
                 face(null, false, false, true);
@@ -73,11 +77,13 @@ final class HomePage extends Page {
                 face(null, false, false, true);
                 say(R.string.bluetooth_off, at.getString(R.string.bluetooth_off_text));
                 button(R.string.bluetooth_on, true, at::switchBluetoothOn);
+                last();
                 break;
             case LOCATION_OFF:
                 face(null, false, false, true);
                 say(R.string.location_off, at.getString(R.string.location_off_text));
                 button(R.string.location_on, true, () -> at.go(new Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)));
+                last();
                 break;
             case NOT_FOUND: notFound(); break;
             case CHOOSE:
@@ -95,6 +101,7 @@ final class HomePage extends Page {
                 face(null, true, false, false);
                 say(R.string.cant_connect, at.getString(R.string.cant_connect_text));
                 steps(R.string.cant_connect_1, R.string.cant_connect_2, R.string.cant_connect_3);
+                last();
                 button(R.string.choose_other, false, () -> at.open(new ChoosePage(at)));
                 break;
             case NO_ADAPTER:
@@ -172,6 +179,7 @@ final class HomePage extends Page {
     private void notFound() {
         face(null, true, false, false);
         say(R.string.not_found, at.getString(R.string.not_found_text));
+        last();
         steps(R.string.not_found_1, R.string.not_found_2, R.string.not_found_3, R.string.not_found_4);
         button(R.string.choose_list, false, () -> at.open(new ChoosePage(at)));
         button(R.string.bluetooth_settings, false, () -> at.go(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)));
@@ -182,45 +190,54 @@ final class HomePage extends Page {
         face(null, false, true, false);
         say(R.string.no_ignition, at.getString(R.string.no_ignition_text));
         steps(R.string.no_ignition_1, R.string.no_ignition_2, R.string.no_ignition_3);
-        if (!Double.isNaN(session.volts)) battery(Battery.of(session.volts, false), session.volts);
+        if (!Double.isNaN(session.volts)) Answer.battery(at, rest, Battery.of(session.volts, false, session.trusted), session.volts);
         button(R.string.start_test, false, () -> at.open(new StartPage(at)));
+        last();
     }
 
     private void answer(Check check) {
-        Level level = Judge.level(check, session.findings);
+        List<Finding> findings = session.findings;
+        Level level = Judge.level(check, findings);
         face(level, false, false, false);
-        switch (level) {
-            case FINE: say(R.string.level_fine, at.getString(R.string.level_fine_text)); break;
-            case LATER: say(R.string.level_later, at.getString(R.string.level_later_text)); break;
-            case SOON: say(R.string.level_soon, at.getString(R.string.level_soon_text)); break;
-            default: say(R.string.level_stop, at.getString(R.string.level_stop_text));
-        }
-        for (Finding finding : session.findings) {
-            Look.add(rest, Look.entry(at, Look.sign(finding.level), Look.color(finding.level), Words.title(at, finding),
-                    at.getString(R.string.tap_for_more), () -> at.open(new FindingPage(at, finding))), rest.getChildCount() == 0 ? 22 : 12);
-        }
-        battery(check.battery(), check.volts);
-        if (Judge.forgetful(check)) {
-            LinearLayout card = Look.add(rest, Look.card(at), 12);
-            Look.add(card, Look.bold(at, at.getString(R.string.forgetful), 18), 0);
-            Look.add(card, Look.quiet(at, at.getString(R.string.forgetful_text)), 4);
-        }
-        Look.add(rest, Look.button(at, R.string.start_test, true, () -> at.open(new StartPage(at))), 22);
-        Look.add(rest, Look.button(at, R.string.report, false, () -> at.open(new ReportPage(at))), 12);
+        say(Words.headline(level), at.getString(Answer.text(level)));
+        // Nobody should start an engine that has to stay off
+        if (level == Level.STOP) button(R.string.road, true, () -> at.open(new RoadPage(at, check, findings)));
+        Answer.show(at, rest, check, findings);
+        // That one needs the adapter
+        boolean test = level != Level.STOP && session.connected();
+        if (test) Look.add(rest, Look.button(at, R.string.start_test, true, () -> at.open(new StartPage(at))), 22);
+        Look.add(rest, Look.button(at, R.string.report, !test && level != Level.STOP, () -> at.open(new ReportPage(at, check, findings))), test ? 12 : 22);
         Look.add(rest, Look.button(at, R.string.again, false, session::again), 12);
-        TextView limits = Look.add(rest, Look.quiet(at, at.getString(R.string.limits)), 22);
-        limits.setGravity(Gravity.CENTER_HORIZONTAL);
+        if (!session.pretending()) finished();
+        Answer.limits(at, rest);
     }
 
-    private void battery(Battery battery, double volts) {
-        LinearLayout card = Look.add(rest, Look.card(at), rest.getChildCount() == 0 ? 22 : 12);
+    /** The adapter takes a bit from the battery all the time, so it shouldn't stay in the car for nothing. */
+    private void finished() {
+        boolean there = session.connected();
+        LinearLayout card = Look.add(rest, Look.card(at), 22);
         LinearLayout top = Look.row(at);
-        top.addView(Look.icon(at, R.drawable.ic_battery, Look.color(battery.level), 30));
+        top.addView(Look.icon(at, there ? R.drawable.ic_plug : R.drawable.ic_fine, there ? R.color.accent : R.color.fine, 30));
         LinearLayout.LayoutParams wide = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
         wide.setMarginStart(Look.dp(at, 16));
-        top.addView(Look.bold(at, at.getString(Words.title(battery)), 18), wide);
-        top.addView(Look.bold(at, Double.isNaN(volts) ? "–" : Look.volts(at, volts), 20));
+        top.addView(Look.bold(at, at.getString(there ? R.string.unplug : R.string.unplugged), 18), wide);
         card.addView(top);
-        Look.add(card, Look.quiet(at, at.getString(Words.text(battery))), 8);
+        Look.add(card, Look.quiet(at, at.getString(there ? R.string.unplug_text : R.string.unplugged_text)), 8);
+        if (there && !Reminder.allowed(at) && !session.store().noReminder()) {
+            Look.add(card, Look.button(at, R.string.remind, false, at::allowReminder), 14);
+            Look.add(card, Look.button(at, R.string.remind_no, false, () -> {
+                session.store().noReminder(true);
+                showing = "";
+                changed();
+            }), 10);
+        }
+    }
+
+    /** Without an adapter there's still what it said the last time. */
+    private void last() {
+        Store.Entry last = session.store().last();
+        if (last == null || session.pretending()) return;
+        Look.add(rest, Look.entry(at, Look.sign(last.level), Look.color(last.level), at.getString(R.string.last_check),
+                Look.when(at, last.time) + "\n" + at.getString(Words.headline(last.level)), () -> at.open(new ResultPage(at, last))), 26);
     }
 }

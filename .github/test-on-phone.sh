@@ -52,6 +52,7 @@ if [ "$api" -ge 33 ]; then
 fi
 
 # The release build is a shrunk one, so something could be missing there and only there
+pictures
 adb uninstall $app > /dev/null
 adb install app/build/outputs/apk/release/app-release.apk || exit 1
 adb logcat -c
@@ -73,5 +74,4 @@ else
 fi
 adb shell monkey -p $app -s 7 --throttle 120 --pct-syskeys 0 --pct-anyevent 0 --pct-appswitch 0 500 | tail -n 3
 if adb logcat -d -v time AndroidRuntime:E '*:S' | grep -q "Process: $app"; then failed "The release build crashes"; fi
-pictures
 [ $screens = good ] || { echo "::error::The screens don't work, see above"; exit 1; }
