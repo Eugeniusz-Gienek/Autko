@@ -50,16 +50,17 @@ An LM338T makes 5 V for the board out of the 12 V. The wires to the CAN board an
 | | | |
 |---|---|---|
 | | LM338T | legs down, the writing towards you, from left to right: ADJ, OUT, IN |
-| R1 | 220 Ω | between OUT and ADJ |
-| R2 | 680 Ω | between ADJ and minus |
+| R1 | 120 Ω | between OUT and ADJ |
+| R2 | 360 Ω | between ADJ and minus |
 | C1, C2 | 470 µF, 25 V | the stripe is minus |
-| D1 | 1N4002 or a similar one | the stripe on the side of the ESP32 |
+| D1 | SB560E | the stripe on the side of the ESP32 |
 
-- **Measure before you connect the ESP32**: about 5.1 V between OUT and minus. If it's below 2 V, R1 and R2 are swapped, or
+- **Measure before you connect the ESP32**: about 5 V between OUT and minus. If it's below 2 V, R1 and R2 are swapped, or
   R1 isn't connected. If it's about 10 V, R2 isn't connected
 - the metal back of the LM338T is connected to OUT. It must not touch minus or the 12 V, not even through a heat sink. It gets warm, a small
   heat sink is a good idea
 - D1 lets you plug in USB at the same time, for a new program
+- other parts that work: 220 Ω and 680 Ω for R1 and R2 (5.1 V), and a usual diode like 1N4002 for D1. The ESP32 gets a bit less with that one, still enough
 - the power supply can have 9 to 14.5 V. With less the ESP32 may start again and again
 - a small ready-made step-down module set to 5 V does the same as the LM338T and stays cooler. It only has to be set before the ESP32 is connected
 
