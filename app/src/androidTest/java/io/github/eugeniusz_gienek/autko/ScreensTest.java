@@ -3,6 +3,7 @@ package io.github.eugeniusz_gienek.autko;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.net.Uri;
@@ -17,6 +18,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import io.github.eugeniusz_gienek.autko.car.Check;
 import io.github.eugeniusz_gienek.autko.car.Finding;
 import io.github.eugeniusz_gienek.autko.car.Judge;
+import io.github.eugeniusz_gienek.autko.car.Level;
 import io.github.eugeniusz_gienek.autko.car.PretendCar;
 import io.github.eugeniusz_gienek.autko.car.Recording;
 import io.github.eugeniusz_gienek.autko.car.Sockets;
@@ -29,7 +31,10 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
 /** Every page with every pretend car, in all languages, with large letters and in the dark. */
@@ -150,6 +155,10 @@ public class ScreensTest {
                 Phone.on(() -> at.open(new ReportPage(at, session.check, session.findings)));
                 assertTrue(Phone.all(at).contains(at.getString(R.string.number_lowest)));
                 Phone.readable(at, name + " report");
+                assertTrue(session.start.curve.size() > 20);
+                assertTrue(session.start.deepest < session.start.lowest - 1);
+                String report = ReportPage.report(at, session, at, session.check, session.findings).text(), every = at.getString(R.string.report_curve, "").split(",")[0];
+                assertTrue(report, report.contains(every));
             }
         }
     }
@@ -256,6 +265,8 @@ public class ScreensTest {
     private void show(String name) {
         Phone.on(() -> {
             for (TextView text : Phone.texts(at.getWindow().getDecorView())) {
+                if (at.getString(R.string.report_example).contentEquals(text.getText()) && text.getParent() instanceof LinearLayout
+                        && ((LinearLayout) text.getParent()).getOrientation() == LinearLayout.VERTICAL) ((View) text.getParent()).setVisibility(View.GONE);
                 if (!at.getString(R.string.pretending).contentEquals(text.getText())) continue;
                 View hint = text.getParent() instanceof LinearLayout && ((LinearLayout) text.getParent()).getOrientation() == LinearLayout.HORIZONTAL ? (View) text.getParent() : text;
                 hint.setVisibility(View.GONE);
@@ -278,6 +289,65 @@ public class ScreensTest {
             SystemClock.sleep(500);
             Phone.picture(at, tag + "-first");
         }
+    }
+
+    /** It has happened: somebody took the example with the weak battery for the own car, and sent its report around. */
+    @Test
+    public void nobodyTakesTheExampleForTheOwnCar() {
+        for (String tag : new String[] {"en", "pl", "uk"}) {
+            language(tag);
+            drive(PretendCar.Story.WEAK_BATTERY);
+            String example = at.getString(R.string.pretending), loud = at.getString(R.string.report_example);
+            StartResult start = new StartResult();
+            start.time = session.check.time;
+            start.vin = session.check.vin;
+            start.grade = StartTest.Grade.VERY_WEAK;
+            start.started = true;
+            start.tries = 2;
+            start.rest = 11.9;
+            start.lowest = 7.8;
+            start.after = 14.3;
+            session.start = start;
+            Phone.on(() -> {
+                at.home();
+                at.open(new HomePage(at));
+            });
+            Phone.picture(at, tag + "-example");
+            assertTrue(Phone.all(at).contains(example));
+            // No fault codes, but a car that hardly starts isn't fine
+            assertFalse(Phone.all(at).contains(at.getString(Words.headline(Level.FINE))));
+            assertTrue(Phone.all(at).contains(at.getString(Words.headline(Level.SOON))));
+            Phone.tap(at, at.getString(R.string.start_very_weak));
+            Phone.picture(at, tag + "-example-start");
+            assertTrue(Phone.all(at).contains(example));
+            Phone.on(() -> at.open(new ReportPage(at, session.check, session.findings)));
+            Phone.picture(at, tag + "-example-report");
+            assertTrue(Phone.all(at).contains(example));
+            assertTrue(Phone.all(at).contains(loud));
+            for (String text : new String[] {ReportPage.report(at, session, at, session.check, session.findings).text(), new RoadPage(at, session.check, session.findings).message()}) {
+                assertTrue(text, text.substring(0, 60).contains(loud));
+                assertTrue(text, text.trim().endsWith(loud));
+                assertTrue(text, text.contains(at.getString(R.string.report_example_text)));
+                assertTrue(text, text.contains(at.getString(Words.headline(Level.SOON))));
+                assertFalse(text, text.contains(at.getString(Words.headline(Level.FINE))));
+                assertFalse(text, text.contains("AUTKOTESTCAR"));
+            }
+        }
+        // One tap leads to the real car, from every page
+        Phone.tap(at, R.string.pretending_stop);
+        assertFalse(session.pretending());
+        assertFalse(Phone.all(at).contains(at.getString(R.string.pretending)));
+        assertFalse(Phone.all(at).contains(at.getString(R.string.report_example)));
+
+        // And who only leaves Autko finds the real car the next time, not the example
+        drive(PretendCar.Story.MISFIRE);
+        Phone.on(() -> at.open(new ReportPage(at, session.check, session.findings)));
+        Phone.shell("input keyevent KEYCODE_HOME");
+        Phone.wait("the end of the example", 40, () -> !session.pretending());
+        at = Phone.open();
+        assertFalse(Phone.all(at).contains(at.getString(R.string.pretending)));
+        assertFalse(session.phase == Session.Phase.DONE);
+        assertNull(session.check);
     }
 
     /** Somebody has installed Autko and doesn't know that it takes an adapter, or doesn't have it plugged in. */
@@ -564,5 +634,56 @@ public class ScreensTest {
             }
             Phone.on(() -> session.phase = Session.Phase.IDLE);
         }
+    }
+
+    /** What Autko 0.3.2 has written into the file: it judged the first moment. "Weak" from there says nothing. */
+    @Test
+    public void olderStartingTestsAskForANewOne() throws Exception {
+        File file = new File(at.getFilesDir(), "checks.json");
+        String one = "{\"time\":%d,\"grade\":\"%s\",\"tries\":1,\"started\":true,\"vin\":\"\",\"volts\":13,\"lowest\":%s,\"after\":14,\"longest\":4}";
+        Phone.on(() -> session.store().forgetEntries());
+        try (FileOutputStream out = new FileOutputStream(file)) {
+            out.write(("[" + String.format(Locale.ROOT, one, 1000, "STRONG", "10.4") + "," + String.format(Locale.ROOT, one, 2000, "WEAK", "9.1") + "]").getBytes(StandardCharsets.UTF_8));
+        }
+        StartResult weak = null, strong = null;
+        for (Store.Entry entry : new Store(at).entries("")) {
+            if (entry.time == 1000) strong = entry.start;
+            else weak = entry.start;
+        }
+        file.delete();
+        assertEquals(StartTest.Grade.STRONG, strong.grade);
+        assertEquals(Level.FINE, strong.level());
+        assertEquals(StartTest.Grade.OLD, weak.grade);
+        assertEquals(Level.FINE, weak.level());
+        assertEquals(9.1, weak.deepest, 0.001);
+        assertTrue(Double.isNaN(weak.lowest));
+        StartResult old = weak;
+        for (String tag : new String[] {"en", "pl", "uk"}) {
+            language(tag);
+            Phone.on(() -> at.open(new StartPage(at, old)));
+            assertTrue(Phone.all(at).contains(at.getString(R.string.start_old)));
+            Phone.readable(at, tag + " old start");
+            Phone.picture(at, tag + "-start-old");
+        }
+    }
+
+    @Test
+    public void theLogIsThereTheNextDay() throws Exception {
+        File folder = new File(at.getFilesDir(), "logs");
+        folder.mkdirs();
+        for (int day = 1; day <= 12; day++) {
+            try (FileOutputStream out = new FileOutputStream(new File(folder, day * 86400000L + ".txt"))) {
+                out.write(("   1.00  ATRV → " + day + ".5V\n").getBytes(StandardCharsets.UTF_8));
+            }
+        }
+        drive(PretendCar.Story.HEALTHY);
+        Phone.on(session.logs::keep);
+        Phone.wait("written", 10, () -> new File(folder, session.log.start() + ".txt").isFile() && folder.list().length == 8);
+        String text = session.logs.text();
+        // The newest ones, and this time once and not twice
+        assertTrue(text, text.contains("ATRV → 12.5V") && text.contains("==== 1970-01-13"));
+        assertFalse(text, text.contains("ATRV → 5.5V"));
+        assertEquals(8, text.split("==== \\d").length - 1);
+        for (File each : folder.listFiles()) each.delete();
     }
 }

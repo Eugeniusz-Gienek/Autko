@@ -8,6 +8,7 @@ What stays on your phone, in the app's own storage:
 - which adapter it was connected to (name and Bluetooth address), so it finds it faster next time
 - earlier checks with everything that the car said, the vehicle number (VIN) included, and the numbers of starting tests. You can
   delete them in "Earlier checks"
+- what Autko and the adapter said to each other the last eight times, for the connection log. It only goes where you send it
 - the names that you give your cars
 - how much the adapter's voltmeter is wrong
 - the languages you chose, and the number of your roadside assistance if you saved it

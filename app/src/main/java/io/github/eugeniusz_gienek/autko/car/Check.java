@@ -37,6 +37,8 @@ public final class Check {
     /** How much more the car's own computer measures than the adapter. NaN if it doesn't say. */
     public double offset = Double.NaN;
     public boolean running;
+    /** From "Try without a car" or a recording. Nobody shall ever repair anything because of it. */
+    public boolean example;
     /** How much of the volts has only been added because such adapters are usually wrong. Doesn't matter if it's trusted. */
     public double assumed;
     /** The engine light, or how the car would like it to be. */

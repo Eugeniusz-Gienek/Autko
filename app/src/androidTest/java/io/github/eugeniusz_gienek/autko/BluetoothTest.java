@@ -159,7 +159,7 @@ public class BluetoothTest {
         Phone.picture(at, "bluetooth-probably");
         Phone.tap(at, R.string.have_multimeter);
         SystemClock.sleep(1500);
-        assertTrue(Phone.all(at).contains(at.getString(R.string.adjust_state_assumed, String.format(Look.locale(at), "%+.1f ", 0.9) + Look.unit(at, "V"))));
+        assertTrue(Phone.all(at).contains(at.getString(R.string.adjust_state_assumed, String.format(Look.locale(at), "%+.1f ", 1.0) + Look.unit(at, "V"))));
         Phone.picture(at, "bluetooth-assumed");
         Phone.on(at::home);
         // And the car confirms it

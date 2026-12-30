@@ -41,7 +41,9 @@ public class MainActivity extends Activity {
     /** The top one is on the screen. */
     private final Deque<Page> pages = new ArrayDeque<>();
     private Session session;
-    private LinearLayout frame, bar;
+    private LinearLayout frame, bar, example;
+    /** What's on the screen is about a car that isn't there. */
+    private boolean pretending;
     private ScrollView scroll;
     private boolean visible;
     private final Session.Listener news = this::changed;
@@ -79,6 +81,8 @@ public class MainActivity extends Activity {
         frame.setBackgroundColor(getColor(R.color.ground));
         bar = Look.row(this);
         frame.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        example = example();
+        frame.addView(example, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         scroll.setClipToPadding(false);
@@ -173,6 +177,38 @@ public class MainActivity extends Activity {
         if (home) bar.addView(symbol(R.drawable.ic_menu, R.string.menu, () -> open(new MenuPage(this))));
     }
 
+    /** On every page as long as it's about an example, so that nobody takes it for the own car. */
+    private LinearLayout example() {
+        LinearLayout row = Look.row(this);
+        int side = Look.dp(this, 20), small = Look.dp(this, 10);
+        row.setBackgroundColor(getColor(R.color.soon));
+        row.setPadding(side, small, small, small);
+        TextView words = Look.bold(this, getString(R.string.pretending), 17);
+        words.setTextColor(getColor(R.color.card));
+        row.addView(words, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView stop = Look.bold(this, getString(R.string.pretending_stop), 17);
+        stop.setTextColor(getColor(R.color.soon));
+        stop.setGravity(Gravity.CENTER);
+        stop.setMinHeight(Look.dp(this, 48));
+        stop.setPadding(side, small, side, small);
+        stop.setBackground(Look.shape(this, R.color.card, 24));
+        stop.setOnClickListener(v -> session.pretend(null));
+        LinearLayout.LayoutParams beside = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        beside.setMarginStart(small);
+        row.addView(stop, beside);
+        row.setVisibility(View.GONE);
+        return row;
+    }
+
+    /** Says whether it's an example, and leaves its pages when it's over. */
+    private void examples() {
+        boolean now = session.pretending();
+        if (now == pretending) return;
+        pretending = now;
+        example.setVisibility(now ? View.VISIBLE : View.GONE);
+        if (!now) home();
+    }
+
     private ImageButton symbol(int icon, int name, Runnable what) {
         ImageButton button = new ImageButton(this);
         button.setImageResource(icon);
@@ -209,6 +245,7 @@ public class MainActivity extends Activity {
 
     private void changed() {
         if (!visible) return;
+        examples();
         Page page = pages.peek();
         if (page.needsCar() && (session.phase != Session.Phase.DONE || !session.connected())) {
             // The connection is gone. The first page says what's going on
@@ -238,6 +275,7 @@ public class MainActivity extends Activity {
         Reminder.hide(this);
         session.listen(news);
         session.start();
+        examples();
         pages.peek().shown();
         changed();
     }

@@ -52,6 +52,8 @@ public final class PretendCar implements Link {
         double lasts = story == Story.HARD_START ? 1.6 : story == Story.WEAK_BATTERY ? 2.2 : 0.9;
         for (int i = 0; i < tries; i++) {
             double from = i * (lasts + 2.5);
+            // Before it turns, it takes the most
+            if (t >= from && t < from + 0.12) return lowest - 2.2;
             if (t >= from && t < from + lasts) return lowest + 0.5 * (t - from) / lasts + 0.15 * Math.sin(t * 40);
         }
         return Double.NaN;

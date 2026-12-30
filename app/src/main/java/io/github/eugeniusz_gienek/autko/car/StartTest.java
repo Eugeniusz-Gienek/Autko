@@ -8,31 +8,61 @@ import java.util.List;
  * Watches the voltage while somebody starts the engine. The starter is by far the hardest work that a battery has, so
  * how deep the voltage falls says more than any number measured at rest.
  *
- * The adapter measures a few times a second. The very first moment, when it falls deepest, goes by unseen, but the usual
- * limit of 9.6 V is about the time after it, while the starter turns.
+ * In the first moment the starter stands still and takes far more than later. That pulls down every battery, a new one too,
+ * and a fast adapter sees it. The usual limit of 9.6 V is about the time after that, while the starter turns. So the first
+ * moment gets measured, but it doesn't count.
  */
 public final class StartTest {
     public enum State { RESTING, READY, CRANKING, STARTED }
 
-    public enum Grade { STRONG, FAIR, WEAK, VERY_WEAK, TOO_QUICK, /** Weak, but maybe it's only the adapter that measures too low. */ UNSURE }
+    public enum Grade { STRONG, FAIR, WEAK, VERY_WEAK, TOO_QUICK, /** Weak, but maybe it's only the adapter that measures too low. */ UNSURE,
+        /** From Autko 0.3.2 and older, which took the first moment for the whole. */ OLD }
 
     /** One try of the starter. */
     public static final class Attempt {
-        public double lowest;
+        /** While the starter turned, and in the very first moment. NaN if it was over before that. */
+        public double lowest = Double.NaN, deepest;
         public long millis;
+        /** Milliseconds and volts, without the first moment. */
+        private final List<double[]> turning = new ArrayList<>();
+
+        private double mean() {
+            double sum = 0;
+            for (double[] each : turning) sum += each[1];
+            return sum / turning.size();
+        }
+
+        /** The lowest that it was for a quarter of a second. Each cylinder makes a small wave of its own, and that evens it out. */
+        private void lowest() {
+            for (int from = 0; from < turning.size(); from++) {
+                double sum = 0;
+                int count = 0, to = from;
+                while (to < turning.size() && turning.get(to)[0] - turning.get(from)[0] <= WAVE) {
+                    sum += turning.get(to++)[1];
+                    count++;
+                }
+                // The end is only a part of a wave. If it was that short, the part has to do
+                if (from == 0 || to < turning.size()) if (!(sum / count > lowest)) lowest = sum / count;
+            }
+        }
     }
 
     private static final double FALL = 1.0;
+    /** Milliseconds until the starter turns, and how long a few cylinders take. */
+    private static final int FIRST_MOMENT = 300, WAVE = 250;
 
     /** By how much the adapter may be measuring too low, if nobody knows. */
     private final double doubt;
 
+    /** Seconds and volts, all of it. */
     public final List<double[]> curve = new ArrayList<>();
     public final List<Attempt> attempts = new ArrayList<>();
     private final List<Double> quiet = new ArrayList<>();
     private State state = State.RESTING;
+    /** What it was just now without the starter, and since the last try. */
+    private double level, settled = Double.NaN;
     private double rest = Double.NaN, after = Double.NaN;
-    private long first = -1, since, startedAt;
+    private long first = -1, last, since, startedAt, rising;
     private Attempt now;
     /** The engine was running already. */
     private boolean running;
@@ -67,11 +97,18 @@ public final class StartTest {
         return after;
     }
 
-    /** The lowest of all tries. */
+    /** The lowest of all tries while the starter turned, NaN if it was too quick for that. */
     public double lowest() {
         double lowest = Double.NaN;
-        for (Attempt attempt : attempts) if (!(attempt.lowest > lowest)) lowest = attempt.lowest;
+        for (Attempt attempt : attempts) if (!Double.isNaN(attempt.lowest) && !(attempt.lowest > lowest)) lowest = attempt.lowest;
         return lowest;
+    }
+
+    /** The very first moment included. */
+    public double deepest() {
+        double deepest = Double.NaN;
+        for (Attempt attempt : attempts) if (!(attempt.deepest > deepest)) deepest = attempt.deepest;
+        return deepest;
     }
 
     public void add(long millis, double volts) {
@@ -86,25 +123,52 @@ public final class StartTest {
                 Collections.sort(sorted);
                 rest = sorted.get(sorted.size() / 2);
                 if (rest >= 13.2 && rest < 18) running = true;
+                level = rest;
+                last = millis;
                 state = State.READY;
                 return;
             case READY:
-                if (volts < rest - FALL) {
+                if (volts < level - FALL) {
                     now = new Attempt();
-                    now.lowest = volts;
+                    now.deepest = volts;
                     since = millis;
+                    rising = -1;
                     attempts.add(now);
                     state = State.CRANKING;
                 } else if (charging(volts)) {
                     started(millis, volts);
+                } else {
+                    // Lights and the like pull it down slowly or a little, the starter does it at once
+                    level += (volts - level) * (1 - Math.exp((last - millis) / 500.0));
+                    if (!(volts > settled)) settled = volts;
                 }
+                last = millis;
                 return;
             case CRANKING:
-                now.lowest = Math.min(now.lowest, volts);
+                now.deepest = Math.min(now.deepest, volts);
+                if (charging(volts)) {
+                    turned(rising < 0 ? millis : rising);
+                    started(millis, volts);
+                    return;
+                }
+                boolean turning = millis - since >= FIRST_MOMENT;
+                double steady = now.turning.isEmpty() ? Double.NaN : now.mean();
+                // The starter lets go, and the voltage jumps up. It doesn't have to reach the old level for that, after so much work
+                double up = Double.isNaN(steady) ? level - 0.5 : steady + 0.55 * (level - steady);
+                if (volts > up) {
+                    if (rising < 0) {
+                        rising = millis;
+                        return;
+                    }
+                    turned(rising);
+                    level = settled = volts;
+                    last = millis;
+                    state = State.READY;
+                    return;
+                }
+                rising = -1;
+                if (turning) now.turning.add(new double[] {millis, volts});
                 now.millis = millis - since;
-                if (charging(volts)) started(millis, volts);
-                // Let go of the key. If the engine runs, the alternator shows it in a moment
-                else if (volts > rest - 0.6) state = State.READY;
                 return;
             default:
                 // It takes the alternator a few seconds to get going
@@ -114,7 +178,14 @@ public final class StartTest {
 
     private boolean charging(double volts) {
         // An adapter that shows too little would never see the engine running, so the jump upwards has to do
-        return volts >= rest + 0.5 && volts + doubt >= 12.9;
+        if (volts >= rest + 0.5 && volts + doubt >= 12.9) return true;
+        // Just after a drive a battery rests higher, and some alternators don't go much above that. After a try no battery gets there alone
+        return !attempts.isEmpty() && volts + doubt >= 13.2 && (doubt < 0.01 || volts >= settled + 0.8);
+    }
+
+    private void turned(long millis) {
+        now.millis = millis - since;
+        now.lowest();
     }
 
     private void started(long millis, double volts) {
@@ -137,6 +208,13 @@ public final class StartTest {
         if (celsius >= 20) return 9.6;
         if (celsius >= 0) return 9.1 + 0.5 * celsius / 20;
         return Math.max(8.5, 9.1 + 0.6 * celsius / 18);
+    }
+
+    /** Nobody waits any longer, maybe in the middle of a try. */
+    public void end() {
+        if (state != State.CRANKING) return;
+        now.lowest();
+        state = State.READY;
     }
 
     public Grade grade(double celsius) {

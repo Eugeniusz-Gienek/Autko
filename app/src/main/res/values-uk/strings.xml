@@ -150,6 +150,11 @@
     <string name="start_weak_empty">Коли стартер крутив, напруга сильно впала, а акумулятор від початку не був повний. Можливо, його треба лише зарядити, бо часті короткі поїздки повільно його розряджають.</string>
     <string name="start_weak_full">Коли стартер крутив, напруга сильно впала, хоча акумулятор заряджений. Отже, він постарів або його клеми мають поганий контакт.</string>
     <string name="start_weak_do">Попросіть у майстерні спершу почистити клеми, а потім перевірити акумулятор. Брудні клеми дають ту саму картину, а коштують значно менше, ніж новий акумулятор.</string>
+    <string name="start_old">Повторіть, будь ласка, цей тест</string>
+    <string name="start_old_text">Це виміряло старіше Autko. Воно дивилося на найпершу мить, коли напруга сильно падає в кожному авто, навіть із новим акумулятором. Тож про акумулятор це нічого не каже.</string>
+    <string name="start_short">Стартер крутив лише мить</string>
+    <string name="start_short_text">Autko бачило лише дуже короткі спроби. Якщо ви тримали ключ довше, струм дорогою обривається. Так буває через розхитані або іржаві клеми й кабелі акумулятора. Нехай у майстерні спершу їх почистять і затягнуть, це коштує недорого.</string>
+    <string name="start_fresh_text">Акумулятор був ще свіжий після поїздки або зарядки й виглядає кращим, ніж зазвичай. Повторіть тест зранку, перед першою поїздкою.</string>
     <string name="start_not_battery">Справа не в акумуляторі</string>
     <string name="start_not_battery_text">Акумулятор добре крутив стартер, але двигун не схопив одразу. Отже, причина деінде: вологі чи старі свічки й дроти, пальне або датчик.</string>
     <string name="start_not_battery_do">Скажіть у майстерні, що двигун крутиться добре, але не заводиться одразу, і покажіть звіт. Це заощадить їм час, а вам гроші.</string>
@@ -159,7 +164,9 @@
     <string name="start_no_charge">Коли тест закінчився, генератор ще не заряджав. Перевірте ще раз за кілька хвилин роботи двигуна.</string>
     <string name="start_numbers">Цифри</string>
     <string name="number_rest">Акумулятор у спокої</string>
-    <string name="number_lowest">Найнижче під час запуску</string>
+    <string name="number_lowest">Поки стартер крутив</string>
+    <string name="number_deepest">У найпершу мить</string>
+    <string name="number_unmeasured">не виміряно</string>
     <string name="number_unseen">надто швидко, щоб побачити</string>
     <string name="number_tries">Спроби</string>
     <string name="number_longest">Найдовша спроба</string>
@@ -185,6 +192,7 @@
     <string name="report_monitors">Власні перевірки авто</string>
     <string name="monitor_done">завершено</string>
     <string name="monitor_open">ще не завершено</string>
+    <string name="report_curve">Напруга під час запуску, кожні %1$s с</string>
     <string name="report_how">Прочитано за допомогою</string>
     <string name="report_adapter">Адаптер</string>
     <string name="report_protocol">Протокол</string>
@@ -262,7 +270,7 @@
     <string name="replay_text">Використати записане авто, ніби воно тут</string>
     <string name="replay_wrong">Це не запис Autko. Виберіть файл, назва якого починається з autko-car.</string>
     <string name="log">Надіслати журнал з\'єднання</string>
-    <string name="log_text">Якщо Autko й адаптер не порозумілися</string>
+    <string name="log_text">Що Autko й адаптер казали одне одному останніми разами. Допомагає, якщо щось не працює</string>
     <string name="adapter">Адаптер</string>
     <string name="adapter_none">Ще жодного. Торкніться, щоб вибрати</string>
     <string name="adapter_text">%1$s. Торкніться, щоб вибрати інший</string>
@@ -271,8 +279,10 @@
     <string name="try_without">Спробувати без авто</string>
     <string name="try_short">З авто, яке лише вдає</string>
     <string name="try_text">Ці авто існують лише в Autko. Виберіть, що має бути не так з вашим:</string>
-    <string name="pretending">Це лише уявне авто.</string>
-    <string name="pretending_stop">Закінчити</string>
+    <string name="pretending">Приклад, не ваше авто</string>
+    <string name="pretending_stop">До мого авто</string>
+    <string name="report_example">ПРИКЛАД, НЕ СПРАВЖНЄ АВТО</string>
+    <string name="report_example_text">Ці числа з прикладу або запису, а не з авто, яке зараз тут. Нічого не ремонтуйте й не купуйте через них.</string>
     <string name="story_healthy">Нічого, воно справне</string>
     <string name="story_weak">Слабкий акумулятор</string>
     <string name="story_hard">Заводиться лише з кількох спроб</string>

@@ -7,6 +7,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
 import io.github.eugeniusz_gienek.autko.car.Code;
+import io.github.eugeniusz_gienek.autko.car.Level;
 
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -45,8 +46,10 @@ final class HistoryPage extends Page {
                 Store.Entry newest = null;
                 // A strong battery doesn't make a car healthy, so a check counts more than a starting test
                 for (Store.Entry entry : store.entries(car)) if (newest == null || newest.check == null && entry.check != null) newest = entry;
-                Look.add(body, Look.entry(at, Look.sign(newest.level), Look.color(newest.level), Cars.label(at, session, car),
-                        Look.when(at, newest.time) + "\n" + title(newest), () -> at.open(new HistoryPage(at, car))), body.getChildCount() == 1 ? 16 : 10);
+                Level level = newest.check == null ? newest.level : session.level(newest.check, newest.level);
+                String title = newest.check == null ? title(newest) : at.getString(Words.headline(level));
+                Look.add(body, Look.entry(at, Look.sign(level), Look.color(level), Cars.label(at, session, car),
+                        Look.when(at, newest.time) + "\n" + title, () -> at.open(new HistoryPage(at, car))), body.getChildCount() == 1 ? 16 : 10);
             }
         } else {
             one(vin == null ? cars.get(0) : vin);
@@ -79,8 +82,7 @@ final class HistoryPage extends Page {
             String title;
             if (entry.start != null) {
                 title = at.getString(R.string.start_test);
-                below.append(title(entry)).append("\n").append(at.getString(R.string.number_lowest)).append(": ")
-                        .append(Double.isNaN(entry.start.lowest) ? at.getString(R.string.number_unseen) : (entry.start.about ? "≈ " : "") + Look.volts(at, entry.start.lowest));
+                below.append(title(entry)).append("\n").append(at.getString(R.string.number_lowest)).append(": ").append(Words.lowest(at, entry.start));
                 if (!entry.start.started) below.append("\n").append(at.getString(R.string.number_not_running));
             } else {
                 title = title(entry);
@@ -91,7 +93,7 @@ final class HistoryPage extends Page {
                 if (!codes.isEmpty()) below.append("\n").append(String.join(", ", codes));
             }
             Look.add(body, Look.entry(at, Look.sign(entry.level), Look.color(entry.level), title, Look.when(at, entry.time) + "\n" + below,
-                    entry.check == null ? null : () -> at.open(new ResultPage(at, entry))), body.getChildCount() == 1 ? 16 : 10);
+                    () -> at.open(entry.check == null ? new StartPage(at, entry.start) : new ResultPage(at, entry))), body.getChildCount() == 1 ? 16 : 10);
         }
     }
 

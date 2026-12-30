@@ -55,7 +55,7 @@ Hold the adapter so that you look at its pins, the wider row on top:
 A Vgate iCar Pro S needs about 42 mA, with peaks of 90 mA. After 20 minutes without any app it falls asleep: the power supply
 shows zero then, and no phone finds it until it has been unplugged and plugged in again.
 
-It shows 0.9 V less than it gets, from 9 to 14 V always the same. That's most likely the protection diode in it. In Autko there's
+One shows 0.9 V less than it gets, from 9 to 14 V always the same, another one 1.1 V. That's most likely the protection diode in it. In Autko there's
 "For experts" → "Adjust the voltage" for that, and in a car that tells its own voltage it finds out by itself.
 
 Set a current limit of about 0.3 A if your power supply has one, check with a multimeter before connecting, and keep the plus wire away

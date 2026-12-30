@@ -9,6 +9,7 @@ import io.github.eugeniusz_gienek.autko.car.Check;
 import io.github.eugeniusz_gienek.autko.car.Finding;
 import io.github.eugeniusz_gienek.autko.car.Judge;
 import io.github.eugeniusz_gienek.autko.car.Level;
+import io.github.eugeniusz_gienek.autko.car.StartResult;
 
 import java.util.List;
 
@@ -30,6 +31,11 @@ final class Answer {
         for (Finding finding : findings) {
             Look.add(into, Look.entry(at, Look.sign(finding.level), Look.color(finding.level), Words.title(at, finding),
                     at.getString(R.string.tap_for_more), () -> at.open(new FindingPage(at, check, finding, findings))), into.getChildCount() == 0 ? 22 : 12);
+        }
+        StartResult test = Session.get(at).start(check);
+        if (test != null && test.level() != Level.FINE) {
+            Look.add(into, Look.entry(at, Look.sign(test.level()), Look.color(test.level()), at.getString(Words.start(test).title),
+                    at.getString(R.string.start_test) + "\n" + at.getString(R.string.tap_for_more), () -> at.open(new StartPage(at, test))), into.getChildCount() == 0 ? 22 : 12);
         }
         battery(at, into, check, false);
         if (Judge.forgetful(check)) {

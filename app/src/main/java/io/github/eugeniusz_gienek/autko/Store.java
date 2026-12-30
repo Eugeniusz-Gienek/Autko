@@ -291,6 +291,10 @@ final class Store {
         if (start.about) one.put("about", true).put("doubt", start.doubt);
         put(one, "volts", start.rest);
         put(one, "lowest", start.lowest);
+        put(one, "deepest", start.deepest);
+        JSONArray curve = new JSONArray();
+        for (double[] point : start.curve) curve.put(Math.round(point[0] * 100)).put(Math.round(point[1] * 100));
+        if (curve.length() > 0) one.put("curve", curve);
         put(one, "after", start.after);
         put(one, "longest", start.longest);
         return one;
@@ -331,6 +335,7 @@ final class Store {
             start.grade = StartTest.Grade.valueOf(one.getString("grade"));
             start.rest = one.optDouble("volts");
             start.lowest = one.optDouble("lowest");
+            start.deepest = one.optDouble("deepest");
             start.after = one.optDouble("after");
             start.longest = one.optDouble("longest", 0);
             start.tries = one.optInt("tries");
@@ -338,6 +343,17 @@ final class Store {
             start.vin = one.optString("vin");
             start.about = one.optBoolean("about");
             start.doubt = one.optDouble("doubt", 0);
+            JSONArray curve = one.optJSONArray("curve");
+            for (int i = 0; curve != null && i + 1 < curve.length(); i += 2) start.curve.add(new double[] {curve.getInt(i) / 100.0, curve.getInt(i + 1) / 100.0});
+            if (!one.has("deepest") && start.tries > 0) {
+                // Autko 0.3.2 and older measured the first moment. If even that was high enough, it's fine. Otherwise it says nothing
+                start.deepest = start.lowest;
+                start.longest = 0;
+                if (start.grade != StartTest.Grade.STRONG && start.grade != StartTest.Grade.FAIR) {
+                    start.grade = StartTest.Grade.OLD;
+                    start.lowest = Double.NaN;
+                }
+            }
             return new Entry(start);
         }
         Check check = new Check();

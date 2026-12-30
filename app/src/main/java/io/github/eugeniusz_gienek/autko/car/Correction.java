@@ -7,8 +7,8 @@ import java.util.Locale;
  * make every healthy battery an empty one. The car's own computer measures, too, and better, so Autko compares.
  */
 public final class Correction {
-    /** As much as adapters are usually wrong. */
-    static final double USUAL = 0.9;
+    /** As much as adapters are usually wrong. In the middle between the two that have been measured. */
+    static final double USUAL = 1.0;
     /** A battery that nothing charges can't have more than this for long. */
     private static final double MOST_RESTING = 13.15;
     /** The computer is a bit further away from the battery than the socket, so some difference is normal. */
@@ -20,8 +20,8 @@ public final class Correction {
     /**
      * What to add as long as nobody has compared this adapter with anything, 0 if there's no reason to.
      *
-     * One with this name and this version has been measured with a good multimeter: 11.1 V instead of 11.97 V, and always the same
-     * difference from 9 to 14 V. Others of the kind may be different, so it's only an assumption. Autko says "about" and "probably"
+     * Two with this name and this version have been measured at 12.0 V: one says 11.1 V, the other 10.9 V. The first one has always the
+     * same difference from 9 to 14 V. Others of the kind may be different again, so it's only an assumption. Autko says "about" and "probably"
      * until the car or a multimeter has confirmed it.
      */
     public static double assumed(String name, String version) {

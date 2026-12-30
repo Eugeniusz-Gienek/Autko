@@ -154,6 +154,11 @@
     <string name="start_weak_empty">The voltage fell far down while the starter turned, and the battery wasn\'t full to begin with. It may just need charging, many short trips empty it slowly.</string>
     <string name="start_weak_full">The voltage fell far down while the starter turned, although the battery is charged. So it has become old, or its clamps have a bad contact.</string>
     <string name="start_weak_do">Ask the garage to clean the battery clamps first and then to test the battery. Dirty clamps look the same and cost much less than a new battery.</string>
+    <string name="start_old">Please repeat this test</string>
+    <string name="start_old_text">An older Autko measured this. It looked at the very first moment, when the voltage falls deep in every car, even with a new battery. So this doesn\'t say anything about the battery.</string>
+    <string name="start_short">The starter turned only for a moment</string>
+    <string name="start_short_text">Autko saw only very short tries. If you held the key for longer, the current breaks off on the way. Loose or rusty battery clamps and cables do that. Let the garage clean and tighten them first, it costs little.</string>
+    <string name="start_fresh_text">The battery was still fresh from driving or charging, and looks better than usual. Test it again in the morning, before the first drive.</string>
     <string name="start_not_battery">It\'s not the battery</string>
     <string name="start_not_battery_text">The battery turned the starter well, but the engine didn\'t catch right away. So the reason is somewhere else: spark plugs or cables that got damp or old, the fuel, or a sensor.</string>
     <string name="start_not_battery_do">Tell the garage that the engine turns well but doesn\'t start at once, and show them the report. That saves them time and you money.</string>
@@ -163,7 +168,9 @@
     <string name="start_no_charge">The alternator hadn\'t started charging yet when the test ended. Check again after a few minutes with the engine running.</string>
     <string name="start_numbers">The numbers</string>
     <string name="number_rest">Battery at rest</string>
-    <string name="number_lowest">Lowest while starting</string>
+    <string name="number_lowest">While the starter turned</string>
+    <string name="number_deepest">In the very first moment</string>
+    <string name="number_unmeasured">not measured</string>
     <string name="number_unseen">too quick to see</string>
     <string name="number_tries">Tries</string>
     <string name="number_longest">Longest try</string>
@@ -189,6 +196,7 @@
     <string name="report_monitors">The car\'s own tests</string>
     <string name="monitor_done">finished</string>
     <string name="monitor_open">not finished yet</string>
+    <string name="report_curve">Voltage during the start, every %1$s s</string>
     <string name="report_how">Read with</string>
     <string name="report_adapter">Adapter</string>
     <string name="report_protocol">Protocol</string>
@@ -266,7 +274,7 @@
     <string name="replay_text">Use a recorded car as if it were here</string>
     <string name="replay_wrong">That\'s not a recording from Autko. Choose a file whose name begins with autko-car.</string>
     <string name="log">Send the connection log</string>
-    <string name="log_text">If Autko and your adapter don\'t get along</string>
+    <string name="log_text">What Autko and the adapter said to each other the last times. Helps if something doesn\'t work</string>
     <string name="adapter">Adapter</string>
     <string name="adapter_none">None yet. Tap to choose one</string>
     <string name="adapter_text">%1$s. Tap to choose another</string>
@@ -275,8 +283,10 @@
     <string name="try_without">Try without a car</string>
     <string name="try_short">With a car that only pretends</string>
     <string name="try_text">These cars exist only inside Autko. Choose what should be wrong with yours:</string>
-    <string name="pretending">This is only a pretend car.</string>
-    <string name="pretending_stop">End</string>
+    <string name="pretending">Example, not your car</string>
+    <string name="pretending_stop">To my car</string>
+    <string name="report_example">EXAMPLE, NOT A REAL CAR</string>
+    <string name="report_example_text">These numbers come from an example or a recording, not from a car that\'s here now. Please don\'t repair or buy anything because of them.</string>
     <string name="story_healthy">Nothing, it\'s fine</string>
     <string name="story_weak">The battery is weak</string>
     <string name="story_hard">It starts only after several tries</string>

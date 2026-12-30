@@ -20,6 +20,7 @@ import io.github.eugeniusz_gienek.autko.car.Correction;
 import io.github.eugeniusz_gienek.autko.car.Elm;
 import io.github.eugeniusz_gienek.autko.car.Finding;
 import io.github.eugeniusz_gienek.autko.car.Judge;
+import io.github.eugeniusz_gienek.autko.car.Level;
 import io.github.eugeniusz_gienek.autko.car.Link;
 import io.github.eugeniusz_gienek.autko.car.Log;
 import io.github.eugeniusz_gienek.autko.car.PretendCar;
@@ -80,6 +81,7 @@ final class Session {
     private final Handler worker;
     private final Store store;
     final Log log = new Log();
+    final Logs logs;
     private CodeList codes;
     private Sockets sockets;
     private Brands brands;
@@ -122,6 +124,7 @@ final class Session {
     private Session(Context context) {
         this.context = context;
         store = new Store(context);
+        logs = new Logs(context, log);
         HandlerThread thread = new HandlerThread("car");
         thread.start();
         worker = new Handler(thread.getLooper());
@@ -140,11 +143,16 @@ final class Session {
     void leave(Listener listener, boolean comesBack) {
         if (this.listener != listener) return;
         this.listener = null;
+        // Nobody knows if there's a later
+        logs.keep();
         if (!comesBack) main.postDelayed(leave, 20000);
     }
 
     private void set(Phase phase) {
-        if (this.phase != phase) log.note("– " + phase);
+        if (this.phase != phase) {
+            log.note("– " + phase);
+            logs.keep();
+        }
         this.phase = phase;
         tell();
     }
@@ -166,6 +174,7 @@ final class Session {
     /** Uses a car that isn't there, or the real one again with null. */
     void pretend(Link car) {
         end();
+        log.note(car == null ? "– the real car again" : "– an example");
         pretend = car;
         start();
     }
@@ -202,6 +211,20 @@ final class Session {
 
     Store store() {
         return store;
+    }
+
+    /** The starting test that belongs to a check, null if there's none. */
+    StartResult start(Check check) {
+        StartResult newest = start;
+        // The newest one, if it belongs to this check. There may be other cars in between
+        if (newest != null && Math.abs(newest.time - check.time) <= 12 * 3600 * 1000L && (newest.vin.isEmpty() || newest.vin.equals(check.vin))) return newest;
+        return check.example ? null : store.start(check);
+    }
+
+    /** How bad it is altogether. A car that hardly starts isn't fine, even if it has no fault codes. */
+    Level level(Check check, Level own) {
+        StartResult test = start(check);
+        return test != null && test.level().compareTo(own) > 0 ? test.level() : own;
     }
 
     // ---- From the outside
@@ -266,11 +289,17 @@ final class Session {
 
     /** Lets go of the adapter, but the answer stays. */
     private void rest() {
+        // Whoever opens Autko the next time wants to know about the real car
+        if (pretending()) {
+            pretend = null;
+            end();
+            return;
+        }
         if (phase != Phase.DONE) {
             end();
             return;
         }
-        boolean stillThere = connected() && !pretending();
+        boolean stillThere = connected();
         round++;
         stopTask = true;
         Link old = link;
@@ -323,6 +352,7 @@ final class Session {
                 if (mine == round) lost(e);
             } finally {
                 taken = false;
+                logs.keep();
                 tell();
             }
         });
@@ -408,6 +438,7 @@ final class Session {
         Check begun = Check.before(elm, progress);
         String about = address == null ? null : store.about(address);
         begun.adapter = adapter + (about == null || about.isEmpty() ? "" : ", " + about);
+        begun.example = pretending();
         begun.trusted = trusted;
         begun.assumed = trusted ? 0 : assumed;
         volts = begun.volts;

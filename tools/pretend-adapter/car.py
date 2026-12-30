@@ -64,6 +64,8 @@ class Car:
         t = _since(self.turned)
         for i in range(tries):
             begin = i * (lasts + 2.5)
+            if begin <= t < begin + 0.12:  # Before it turns, it takes the most
+                return lowest - 2.2
             if begin <= t < begin + lasts:
                 return lowest + 0.5 * (t - begin) / lasts + 0.15 * math.sin(t * 40)
         return None

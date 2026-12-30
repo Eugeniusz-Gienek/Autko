@@ -150,6 +150,11 @@
     <string name="start_weak_empty">Gdy rozrusznik kręcił, napięcie mocno spadło, a akumulator od początku nie był pełny. Być może trzeba go tylko naładować, bo wiele krótkich tras powoli go rozładowuje.</string>
     <string name="start_weak_full">Gdy rozrusznik kręcił, napięcie mocno spadło, chociaż akumulator jest naładowany. Czyli się zestarzał albo jego klemy mają zły styk.</string>
     <string name="start_weak_do">Poproś w warsztacie, żeby najpierw oczyścili klemy, a potem sprawdzili akumulator. Brudne klemy dają ten sam objaw, a kosztują dużo mniej niż nowy akumulator.</string>
+    <string name="start_old">Powtórz ten test</string>
+    <string name="start_old_text">Zmierzyło to starsze Autko. Patrzyło na pierwszą chwilę, gdy napięcie mocno spada w każdym aucie, nawet z nowym akumulatorem. O akumulatorze to więc nic nie mówi.</string>
+    <string name="start_short">Rozrusznik kręcił tylko przez chwilę</string>
+    <string name="start_short_text">Autko widziało tylko bardzo krótkie próby. Jeśli kluczyk był przekręcony dłużej, prąd po drodze się urywa. Tak robią luźne lub zardzewiałe klemy i przewody akumulatora. Niech warsztat najpierw je oczyści i dokręci, to niewiele kosztuje.</string>
+    <string name="start_fresh_text">Akumulator był jeszcze świeżo po jeździe lub ładowaniu i wygląda lepiej niż zwykle. Powtórz test rano, przed pierwszą jazdą.</string>
     <string name="start_not_battery">To nie akumulator</string>
     <string name="start_not_battery_text">Akumulator dobrze kręcił rozrusznikiem, ale silnik nie zaskoczył od razu. Przyczyna jest więc gdzie indziej: wilgotne lub stare świece i przewody, paliwo albo czujnik.</string>
     <string name="start_not_battery_do">Powiedz w warsztacie, że silnik dobrze kręci, ale nie odpala od razu, i pokaż raport. To oszczędzi im czasu, a tobie pieniędzy.</string>
@@ -159,7 +164,9 @@
     <string name="start_no_charge">Pod koniec testu alternator jeszcze nie ładował. Sprawdź jeszcze raz po kilku minutach pracy silnika.</string>
     <string name="start_numbers">Liczby</string>
     <string name="number_rest">Akumulator w spoczynku</string>
-    <string name="number_lowest">Najniżej przy rozruchu</string>
+    <string name="number_lowest">Gdy rozrusznik kręcił</string>
+    <string name="number_deepest">W pierwszej chwili</string>
+    <string name="number_unmeasured">nie zmierzono</string>
     <string name="number_unseen">zbyt szybko, by zobaczyć</string>
     <string name="number_tries">Próby</string>
     <string name="number_longest">Najdłuższa próba</string>
@@ -185,6 +192,7 @@
     <string name="report_monitors">Własne testy auta</string>
     <string name="monitor_done">zakończony</string>
     <string name="monitor_open">jeszcze niezakończony</string>
+    <string name="report_curve">Napięcie podczas rozruchu, co %1$s s</string>
     <string name="report_how">Odczytano za pomocą</string>
     <string name="report_adapter">Adapter</string>
     <string name="report_protocol">Protokół</string>
@@ -262,7 +270,7 @@
     <string name="replay_text">Użyj nagranego auta, jakby tu stało</string>
     <string name="replay_wrong">To nie jest nagranie z Autka. Wybierz plik, którego nazwa zaczyna się od autko-car.</string>
     <string name="log">Wyślij dziennik połączenia</string>
-    <string name="log_text">Gdy Autko i adapter nie mogą się dogadać</string>
+    <string name="log_text">Co Autko i adapter mówiły do siebie ostatnimi razy. Pomaga, gdy coś nie działa</string>
     <string name="adapter">Adapter</string>
     <string name="adapter_none">Jeszcze żaden. Dotknij, żeby wybrać</string>
     <string name="adapter_text">%1$s. Dotknij, żeby wybrać inny</string>
@@ -271,8 +279,10 @@
     <string name="try_without">Wypróbuj bez auta</string>
     <string name="try_short">Z autem, które tylko udaje</string>
     <string name="try_text">Te auta istnieją tylko w Autku. Wybierz, co ma dolegać twojemu:</string>
-    <string name="pretending">To tylko udawane auto.</string>
-    <string name="pretending_stop">Zakończ</string>
+    <string name="pretending">Przykład, nie twoje auto</string>
+    <string name="pretending_stop">Do mojego auta</string>
+    <string name="report_example">PRZYKŁAD, NIE PRAWDZIWE AUTO</string>
+    <string name="report_example_text">Te liczby pochodzą z przykładu albo nagrania, a nie z auta, które tu teraz stoi. Nie naprawiaj i nie kupuj niczego z ich powodu.</string>
     <string name="story_healthy">Nic, jest zdrowe</string>
     <string name="story_weak">Ma słaby akumulator</string>
     <string name="story_hard">Odpala dopiero po kilku próbach</string>

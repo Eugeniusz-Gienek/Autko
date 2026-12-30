@@ -40,7 +40,7 @@ final class ExpertsPage extends Page {
 
     private void shareLog() {
         String text = "Autko " + BuildConfig.VERSION_NAME + ", Android " + android.os.Build.VERSION.RELEASE + ", " + android.os.Build.MANUFACTURER + " "
-                + android.os.Build.MODEL + "\n\n" + session.log.text();
+                + android.os.Build.MODEL + "\n\n" + session.logs.text();
         Uri file = Shared.put(at, "autko-log.txt", text);
         if (file != null) at.go(Shared.send(at, file));
     }

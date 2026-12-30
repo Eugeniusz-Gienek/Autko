@@ -7,10 +7,14 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import io.github.eugeniusz_gienek.autko.car.Check;
+import io.github.eugeniusz_gienek.autko.car.Elm;
+import io.github.eugeniusz_gienek.autko.car.Level;
 import io.github.eugeniusz_gienek.autko.car.StartResult;
 import io.github.eugeniusz_gienek.autko.car.StartTest;
 import io.github.eugeniusz_gienek.autko.car.Value;
 
+import java.io.IOException;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Is it the battery? Somebody starts the engine, and Autko watches. */
@@ -22,12 +26,19 @@ final class StartPage extends Page {
     private StartResult result;
     private volatile double now = Double.NaN;
     private TextView headline, words, volts;
-    private double celsius = Double.NaN;
+    private volatile double celsius = Double.NaN;
     /** The screen has shown the last news. */
     private final AtomicBoolean told = new AtomicBoolean(true);
 
     StartPage(MainActivity at) {
         super(at);
+    }
+
+    /** Only shows an earlier one. */
+    StartPage(MainActivity at, StartResult earlier) {
+        super(at);
+        result = earlier;
+        part = Part.AFTER;
     }
 
     @Override
@@ -85,6 +96,21 @@ final class StartPage extends Page {
                 // The screen doesn't need to know faster than somebody can read
                 if (told.compareAndSet(true, false)) at.runOnUiThread(this::news);
                 if (test.alreadyRunning()) break;
+            }
+            if (Double.isNaN(celsius) && test.state() == StartTest.State.STARTED) {
+                // It was asleep before. A cold battery is allowed to be weaker, so that has to be known
+                try {
+                    elm.greetCar();
+                    Set<Value> supported = Check.supported(elm);
+                    double outside = Check.one(elm, Value.OUTSIDE, supported);
+                    celsius = Double.isNaN(outside) ? Check.one(elm, Value.INTAKE_AIR, supported) : outside;
+                } catch (Elm.Silent e) {
+                    // Then as if it was warm
+                } catch (IOException e) {
+                    // Lost only now, and that doesn't take away what has been measured
+                    at.runOnUiThread(() -> finish(test));
+                    throw e;
+                }
             }
             at.runOnUiThread(() -> finish(test));
         });
@@ -145,7 +171,7 @@ final class StartPage extends Page {
 
     private void after() {
         StartTest test = this.test;
-        if (test.alreadyRunning()) {
+        if (test != null && test.alreadyRunning()) {
             Look.add(body, Look.bold(at, at.getString(R.string.start_was_on), 25), 6);
             Look.add(body, Look.body(at, at.getString(R.string.start_was_on_text)), 12);
             Look.add(body, Look.button(at, R.string.start_repeat, true, this::repeat), 22);
@@ -153,14 +179,17 @@ final class StartPage extends Page {
         }
         Words.Start words = Words.start(result);
         CarView car = Look.add(body, new CarView(at), 4);
-        car.show(words.level, false, false, false);
+        // A smile would say that it's fine, and nobody knows that
+        car.show(result.grade == StartTest.Grade.OLD && words.level == Level.FINE ? null : words.level, false, false, false);
         TextView title = Look.add(body, Look.bold(at, at.getString(words.title), 26), 14);
         title.setGravity(Gravity.CENTER_HORIZONTAL);
         for (int text : words.texts) Look.add(body, Look.body(at, at.getString(text)), 12);
 
         LinearLayout card = Look.add(body, Look.card(at), 20);
         card.addView(Look.heading(at, R.string.start_numbers));
+        if (result.curve.size() > 5) Look.add(card, new CurveView(at, result), 14);
         for (String[] row : Words.numbers(at, result)) card.addView(Look.pair(at, row[0], row[1]));
+        if (test == null) return;
         Look.add(body, Look.button(at, R.string.done, true, () -> {
             at.home();
             // Now that the engine runs, there may be more to see
@@ -180,6 +209,7 @@ final class StartPage extends Page {
 
     @Override
     void hidden() {
+        if (part == Part.AFTER && test == null) return;
         if (part == Part.WATCHING) {
             test = null;
             session.endTask();
@@ -191,6 +221,7 @@ final class StartPage extends Page {
 
     @Override
     void changed() {
+        if (part == Part.AFTER && test == null) return;
         // Lost on the way: the first page explains it and looks for the adapter
         if (part == Part.WATCHING && !session.connected()) {
             at.home();

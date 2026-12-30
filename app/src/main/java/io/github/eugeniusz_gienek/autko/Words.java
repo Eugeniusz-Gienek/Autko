@@ -95,6 +95,12 @@ final class Words extends TroubleWords {
             is.texts.add(test.rest + test.doubt < 11 ? R.string.start_nothing_empty : R.string.start_nothing_text);
             return is;
         }
+        if (test.grade == StartTest.Grade.OLD) {
+            is.title = R.string.start_old;
+            is.texts.add(R.string.start_old_text);
+            if (!test.started || test.tries > 1) is.texts.add(R.string.start_unsure_tries);
+            return is;
+        }
         if (test.weak()) {
             is.title = test.grade == StartTest.Grade.WEAK ? R.string.start_weak : R.string.start_very_weak;
             is.texts.add(test.rest + test.doubt < 12.2 ? R.string.start_weak_empty : R.string.start_weak_full);
@@ -103,9 +109,12 @@ final class Words extends TroubleWords {
             is.title = test.probablyFine() ? R.string.battery_probably : R.string.start_unsure;
             is.texts.add(test.probablyFine() ? R.string.start_probably_text : R.string.start_unsure_text);
             if (!test.started || test.tries > 1) is.texts.add(R.string.start_unsure_tries);
-        } else if (!test.started || test.tries > 1) {
+        } else if (test.grade == StartTest.Grade.TOO_QUICK && (!test.started || test.tries > 1)) {
+            // Nobody knows how good the battery is, but something breaks off
+            is.title = R.string.start_short;
+            is.texts.add(R.string.start_short_text);
+        } else if (!test.started || test.tries > 1 || test.slow()) {
             // The question that Autko was made for
-            is.level = Level.SOON;
             is.title = R.string.start_not_battery;
             is.texts.add(R.string.start_not_battery_text);
             is.texts.add(R.string.start_not_battery_do);
@@ -114,8 +123,14 @@ final class Words extends TroubleWords {
             is.texts.add(test.grade == StartTest.Grade.FAIR ? R.string.start_fair_text
                     : test.grade == StartTest.Grade.TOO_QUICK ? R.string.start_quick_text : R.string.start_strong_text);
         }
+        if (test.fresh()) is.texts.add(R.string.start_fresh_text);
         if (test.started && test.after + test.doubt < 12.9) is.texts.add(R.string.start_no_charge);
         return is;
+    }
+
+    static String lowest(Context c, StartResult test) {
+        if (Double.isNaN(test.lowest)) return c.getString(test.grade == StartTest.Grade.OLD || test.tries == 0 ? R.string.number_unmeasured : R.string.number_unseen);
+        return (test.about ? "≈ " : "") + Look.volts(c, test.lowest);
     }
 
     static List<String[]> numbers(Context c, StartResult test) {
@@ -123,7 +138,8 @@ final class Words extends TroubleWords {
         Locale locale = Look.locale(c);
         String about = test.about ? "≈ " : "";
         rows.add(new String[] {c.getString(R.string.number_rest), about + Look.volts(c, test.rest)});
-        rows.add(new String[] {c.getString(R.string.number_lowest), Double.isNaN(test.lowest) ? c.getString(R.string.number_unseen) : about + Look.volts(c, test.lowest)});
+        rows.add(new String[] {c.getString(R.string.number_lowest), lowest(c, test)});
+        if (!Double.isNaN(test.deepest)) rows.add(new String[] {c.getString(R.string.number_deepest), about + Look.volts(c, test.deepest)});
         rows.add(new String[] {c.getString(R.string.number_tries), String.format(locale, "%d", test.tries)});
         if (test.longest > 0) rows.add(new String[] {c.getString(R.string.number_longest), String.format(locale, "%.1f ", test.longest) + Look.unit(c, "s")});
         rows.add(new String[] {c.getString(R.string.number_after), Double.isNaN(test.after) ? c.getString(R.string.number_not_running) : about + Look.volts(c, test.after)});

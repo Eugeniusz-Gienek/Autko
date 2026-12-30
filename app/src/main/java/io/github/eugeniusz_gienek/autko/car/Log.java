@@ -5,13 +5,14 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 
-/** The last things that were said, for finding out why something didn't work. Only in memory. */
+/** The last things that were said, for finding out why something didn't work. */
 public final class Log {
     private static final int FIRST = 400, LAST = 1200;
     /** How it began, that's where most trouble is. */
     private final List<String> beginning = new ArrayList<>();
     private final Deque<String> lines = new ArrayDeque<>();
     private final long start = System.currentTimeMillis();
+    private boolean worth;
 
     public synchronized void add(String what, String answer) {
         String flat = answer.replace('\r', ' ').replace('\n', ' ').replace(">", "").replaceAll(" +", " ").trim();
@@ -20,7 +21,17 @@ public final class Log {
         note(what + " → " + flat);
     }
 
+    /** Something else than "it's searching". */
+    public synchronized boolean worth() {
+        return worth;
+    }
+
+    public long start() {
+        return start;
+    }
+
     public synchronized void note(String line) {
+        if (!line.startsWith("–")) worth = true;
         long millis = System.currentTimeMillis() - start;
         String whole = String.format(java.util.Locale.ROOT, "%7.2f  %s", millis / 1000.0, line);
         if (beginning.size() < FIRST) {

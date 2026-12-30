@@ -30,7 +30,8 @@ No ads, no account, no tracking. It doesn't even have the internet permission.
 - **Explains the fault codes**: what it is, how bad it is, what to do about it. All 9533 generic codes are sorted into a few
   dozen troubles that an owner can do something with
 - **Tells if it's the battery.** The starting test watches the voltage while you start the engine. If it needed five tries and
-  the battery is fine, it says so, and you don't buy a new battery for nothing
+  the battery is fine, it says so, and you don't buy a new battery for nothing. It judges the time while the starter turns, not the
+  very first moment, which pulls down every battery. The whole curve is in the report
 - **A report for the mechanic**: codes with their official names, what the engine was doing when it happened, all values,
   the car's own tests. Hold it under their nose or send it. It can be in another language than the rest of Autko, for when the
   mechanic doesn't speak yours
@@ -70,7 +71,8 @@ Anything that understands ELM327 commands:
 - **Classic Bluetooth**, the older ones: pair it once in the phone's settings, the PIN is mostly 1234 or 0000
 
 Very cheap copies may work or may not. If yours is connected and Autko still doesn't get along with it, "For experts" →
-"Send the connection log" helps a lot in an [issue](https://github.com/Eugeniusz-Gienek/Autko/issues). There's no vehicle number in the log.
+"Send the connection log" helps a lot in an [issue](https://github.com/Eugeniusz-Gienek/Autko/issues). There's no vehicle number in the log. It
+holds the last eight times, so you can send it later from home.
 
 The car has to speak OBD2: petrol cars in Europe from about 2001, diesels from about 2004, in the US everything from 1996.
 Electric cars mostly don't say much there.

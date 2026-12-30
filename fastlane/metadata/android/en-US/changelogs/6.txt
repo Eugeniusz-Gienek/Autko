@@ -1,0 +1,5 @@
+* The starting test was too strict: it judged the very first moment, when the voltage falls deep in every car. Now it judges the time while the starter turns. Older results that say "weak" ask for a new test
+* The voltage curve of the start, on the screen and in the report
+* The example can't be taken for your own car any more: an orange bar on every page, marked in its report, and it ends when you leave Autko
+* A car that hardly starts isn't "Everything looks good" any more
+* The connection log stays on the phone, so it can be sent later

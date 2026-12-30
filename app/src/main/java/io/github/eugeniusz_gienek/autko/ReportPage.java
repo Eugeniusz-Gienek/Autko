@@ -10,7 +10,6 @@ import android.widget.TextView;
 
 import io.github.eugeniusz_gienek.autko.car.Check;
 import io.github.eugeniusz_gienek.autko.car.Finding;
-import io.github.eugeniusz_gienek.autko.car.StartResult;
 
 import java.util.List;
 import java.util.Locale;
@@ -39,13 +38,8 @@ final class ReportPage extends Page {
     }
 
     static Report report(MainActivity at, Session session, Context language, Check check, List<Finding> findings) {
-        StartResult start = session.start;
-        // The newest one, if it belongs to this check. There may be other cars in between
-        if (start == null || Math.abs(start.time - check.time) > 12 * 3600 * 1000L || !start.vin.isEmpty() && !start.vin.equals(check.vin)) {
-            start = session.pretending() ? null : session.store().start(check);
-        }
         String name = check.vin.isEmpty() ? "" : session.store().carName(check.vin), brand = session.brands().of(check.vin);
-        return new Report(language, check, findings, session.codes(), start, name.isEmpty() || brand.isEmpty() || name.contains(brand) ? name + (name.isEmpty() ? brand : "") : name + " (" + brand + ")");
+        return new Report(language, check, findings, session.codes(), session.start(check), name.isEmpty() || brand.isEmpty() || name.contains(brand) ? name + (name.isEmpty() ? brand : "") : name + " (" + brand + ")");
     }
 
     @Override
@@ -76,7 +70,6 @@ final class ReportPage extends Page {
 
         Context language = in(at, chosen);
         Report report = report(at, session, language, check, findings);
-        if (session.pretending()) Look.add(body, Look.quiet(at, language.getString(R.string.pretending)), 14);
         for (Report.Part part : report.parts) {
             LinearLayout card = Look.add(body, Look.card(at), 14);
             TextView title = Look.bold(at, part.title, 19);
@@ -87,6 +80,7 @@ final class ReportPage extends Page {
                 text.setTextIsSelectable(true);
                 Look.add(card, text, 10);
             }
+            if (part.test != null && part.test.curve.size() > 5) Look.add(card, new CurveView(language, part.test), 14);
             for (String[] row : part.rows) card.addView(Look.pair(at, row[0], row[1]));
         }
         // In the owner's language again, it's the owner who sends it

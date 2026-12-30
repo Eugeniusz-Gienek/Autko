@@ -59,7 +59,6 @@ final class HomePage extends Page {
         if (now.equals(showing)) return;
         showing = now;
         rest.removeAllViews();
-        if (session.pretending()) pretending();
         switch (phase) {
             case IDLE: case SEARCHING:
                 face(null, true, false, false);
@@ -161,19 +160,6 @@ final class HomePage extends Page {
         }
     }
 
-    private void pretending() {
-        LinearLayout card = Look.add(rest, Look.row(at), 18);
-        card.setBackground(Look.shape(at, R.color.accent_soft, 18));
-        int pad = Look.dp(at, 16);
-        card.setPadding(pad, Look.dp(at, 12), pad, Look.dp(at, 12));
-        card.addView(Look.text(at, at.getString(R.string.pretending), 16, R.color.ink), new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        TextView stop = Look.bold(at, at.getString(R.string.pretending_stop), 17);
-        stop.setTextColor(at.getColor(R.color.accent));
-        stop.setPadding(pad, Look.dp(at, 12), 0, Look.dp(at, 12));
-        stop.setOnClickListener(v -> session.pretend(null));
-        card.addView(stop);
-    }
-
     private void permission() {
         face(null, false, false, false);
         say(R.string.welcome, at.getString(R.string.welcome_text));
@@ -214,7 +200,7 @@ final class HomePage extends Page {
 
     private void answer(Check check) {
         List<Finding> findings = session.findings;
-        Level level = Judge.level(check, findings);
+        Level level = session.level(check, Judge.level(check, findings));
         face(level, false, false, false);
         say(Words.headline(level), at.getString(Answer.text(level)));
         // Nobody should start an engine that has to stay off
@@ -258,7 +244,8 @@ final class HomePage extends Page {
     private void last() {
         Store.Entry last = session.store().last();
         if (last == null || session.pretending()) return;
-        Look.add(rest, Look.entry(at, Look.sign(last.level), Look.color(last.level), at.getString(R.string.last_check),
-                (Cars.several(session) ? Cars.label(at, session, last.check.vin) + "\n" : "") + Look.when(at, last.time) + "\n" + at.getString(Words.headline(last.level)), () -> at.open(new ResultPage(at, last))), 26);
+        Level level = session.level(last.check, last.level);
+        Look.add(rest, Look.entry(at, Look.sign(level), Look.color(level), at.getString(R.string.last_check),
+                (Cars.several(session) ? Cars.label(at, session, last.check.vin) + "\n" : "") + Look.when(at, last.time) + "\n" + at.getString(Words.headline(level)), () -> at.open(new ResultPage(at, last))), 26);
     }
 }

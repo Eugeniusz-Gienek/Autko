@@ -83,7 +83,7 @@ public class CheckTest {
         assertEquals(Battery.UNSURE, Battery.of(11.7, false, false, 0));
         assertEquals(Battery.UNSURE, Battery.of(11.5, false, false, 0));
         // At best that's 12.0 V, and a battery with that is low
-        assertEquals(Battery.LOW, Battery.of(11.1, false, false, 0));
+        assertEquals(Battery.LOW, Battery.of(11.0, false, false, 0));
         assertEquals(Battery.FULL, Battery.of(12.6, false, false, 0));
         assertEquals(Battery.EMPTY, Battery.of(9.8, false, false, 0));
         assertEquals(Battery.UNSURE, Battery.of(12.2, true, false, 0));
@@ -95,30 +95,30 @@ public class CheckTest {
     /** What's usual for this adapter gets added, but nobody gets promised anything because of that. */
     @Test
     public void assumesWhatsUsualForThisAdapter() {
-        assertEquals(0.9, Correction.assumed("IOS-Vlink", "ELM327 v2.3"), 0.001);
-        assertEquals(0.9, Correction.assumed("Android-Vlink", "ELM327 v2.3"), 0.001);
+        assertEquals(1.0, Correction.assumed("IOS-Vlink", "ELM327 v2.3"), 0.001);
+        assertEquals(1.0, Correction.assumed("Android-Vlink", "ELM327 v2.3"), 0.001);
         assertEquals(0, Correction.assumed("IOS-Vlink", "ELM327 v2.2"), 0.001);
         assertEquals(0, Correction.assumed("OBDII", "ELM327 v1.5"), 0.001);
-        // Shown, engine runs, and what to say. The adapter itself says 0.9 V less
-        assertEquals(Battery.UNSURE, Battery.of(12.6, false, false, 0.9));
-        assertEquals(Battery.LOW, Battery.of(12.0, false, false, 0.9));
-        assertEquals(Battery.PARTLY, Battery.of(12.2, false, false, 0.9));
-        assertEquals(Battery.EMPTY, Battery.of(11.1, false, false, 0.9));
-        assertEquals(Battery.CHARGING, Battery.of(14.2, true, false, 0.9));
-        assertEquals(Battery.UNSURE, Battery.of(13.1, true, false, 0.9));
-        assertEquals(Battery.NOT_CHARGING, Battery.of(12.0, true, false, 0.9));
+        // Shown, engine runs, and what to say. The adapter itself says 1 V less
+        assertEquals(Battery.UNSURE, Battery.of(12.6, false, false, 1.0));
+        assertEquals(Battery.LOW, Battery.of(12.0, false, false, 1.0));
+        assertEquals(Battery.PARTLY, Battery.of(12.2, false, false, 1.0));
+        assertEquals(Battery.EMPTY, Battery.of(11.1, false, false, 1.0));
+        assertEquals(Battery.CHARGING, Battery.of(14.2, true, false, 1.0));
+        assertEquals(Battery.UNSURE, Battery.of(13.1, true, false, 1.0));
+        assertEquals(Battery.NOT_CHARGING, Battery.of(12.0, true, false, 1.0));
         // Confirmed by the car or by hand, it's simply true
-        assertEquals(Battery.FULL, Battery.of(12.6, false, true, 0.9));
+        assertEquals(Battery.FULL, Battery.of(12.6, false, true, 1.0));
     }
 
     @Test
     public void takesTheAssumptionBackIfItMakesNoSense() {
-        // One that measures right: 12.6 V, and no resting battery has 13.5 V
+        // One that measures right: 12.6 V, and no resting battery has 13.6 V
         for (boolean running : new boolean[] {false, true}) {
             Check check = new Check();
             check.running = running;
-            check.volts = (running ? 14.4 : 12.6) + 0.9;
-            check.assumed = 0.9;
+            check.volts = (running ? 14.4 : 12.6) + 1.0;
+            check.assumed = 1.0;
             check.sensible();
             assertEquals(running ? 14.4 : 12.6, check.volts, 0.001);
             assertEquals(0, check.assumed, 0);
@@ -126,9 +126,9 @@ public class CheckTest {
         }
         Check check = new Check();
         check.volts = 12.6;
-        check.assumed = 0.9;
+        check.assumed = 1.0;
         check.sensible();
-        assertEquals(0.9, check.assumed, 0);
+        assertEquals(1.0, check.assumed, 0);
     }
 
     /** Measured with a Vgate iCar Pro S at a power supply: it's always the same, so adding is right and not multiplying. */
