@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 560" width="860" height="560" role="img" aria-labelledby="t d">
+  <title id="t">How a bare wire becomes a contact in the printed socket</title>
+  <desc id="d">Seen from the side, cut open. First: the bare wire goes in from the back through the square hole, comes out at the front, and goes back through the small slot next to it. Then: it is pulled tight and twisted at the back. The pin of the adapter goes into the square hole and presses on the wire.</desc>
+  <style>
+    text { font-family: "Helvetica Neue", Arial, "Liberation Sans", sans-serif; font-size: 18px }
+    .b { font-weight: 700 }
+    .s { font-size: 16px }
+    .p { font-weight: 700; font-size: 17px }
+    .w { fill: none; stroke-width: 3.5; stroke-linejoin: round; stroke-linecap: round }
+  </style>
+  <rect width="860" height="560" rx="12" fill="#fff"/>
+  <text x="40" y="42" text-anchor="start" class="b" fill="#1f2328">1. From behind through the square hole, and back through the small slot</text>
+  <text x="290" y="82" text-anchor="start" class="s" fill="#1f2328">front</text>
+  <text x="620" y="82" text-anchor="end" class="s" fill="#1f2328">back</text>
+  <rect x="290" y="96" width="330" height="150" rx="6" fill="#d8dee4" stroke="#1f2328" stroke-width="2"/>
+  <rect x="288" y="130" width="334" height="46" fill="#fff"/><rect x="288" y="190" width="334" height="20" fill="#fff"/>
+  <path d="M290 130 H620" stroke="#1f2328" stroke-width="2"/>
+  <path d="M290 176 H620" stroke="#1f2328" stroke-width="2"/>
+  <path d="M290 190 H620" stroke="#1f2328" stroke-width="2"/>
+  <path d="M290 210 H620" stroke="#1f2328" stroke-width="2"/>
+  <path d="M706 153 H836" stroke="#0969da" stroke-width="20" stroke-linecap="butt"/>
+  <path d="M706 153 H300 C200 153 200 200 300 200 H640 L680 218" fill="none" stroke="#c2570c" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="455" y="119" text-anchor="middle" class="s" fill="#1f2328">printed part</text>
+  <text x="650" y="110" text-anchor="start" class="t" fill="#1f2328">square hole</text>
+  <path d="M646 110 L606 138" stroke="#1f2328" stroke-width="1.5"/>
+  <text x="650" y="252" text-anchor="start" class="t" fill="#1f2328">small slot</text>
+  <path d="M646 244 L606 207" stroke="#1f2328" stroke-width="1.5"/>
+  <text x="40" y="170" text-anchor="start" class="t" fill="#1f2328">bare wire</text>
+  <path d="M126 164 L208 174" stroke="#1f2328" stroke-width="1.5"/>
+  <text x="40" y="312" text-anchor="start" class="b" fill="#1f2328">2. Pull it tight and twist it at the back</text>
+  <text x="290" y="352" text-anchor="start" class="s" fill="#1f2328">front</text>
+  <text x="620" y="352" text-anchor="end" class="s" fill="#1f2328">back</text>
+  <rect x="290" y="366" width="330" height="150" rx="6" fill="#d8dee4" stroke="#1f2328" stroke-width="2"/>
+  <rect x="288" y="400" width="334" height="46" fill="#fff"/><rect x="288" y="460" width="334" height="20" fill="#fff"/>
+  <path d="M290 400 H620" stroke="#1f2328" stroke-width="2"/>
+  <path d="M290 446 H620" stroke="#1f2328" stroke-width="2"/>
+  <path d="M290 460 H620" stroke="#1f2328" stroke-width="2"/>
+  <path d="M290 480 H620" stroke="#1f2328" stroke-width="2"/>
+  <path d="M706 439 H836" stroke="#0969da" stroke-width="20" stroke-linecap="butt"/>
+  <path d="M706 439 H292 Q283 440 283 454 Q283 469 292 470 H640 L650 428 L664 452 L674 428 L688 452 L696 430" fill="none" stroke="#c2570c" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M40 403 H540 L556 411 V427 L540 434 H40 Z" fill="#8c959f" stroke="#1f2328" stroke-width="2"/>
+  <text x="165" y="425" text-anchor="middle" class="p" fill="#fff">adapter’s pin</text>
+  <text x="40" y="474" text-anchor="start" class="t" fill="#1f2328">It goes into the square</text>
+  <text x="40" y="497" text-anchor="start" class="t" fill="#1f2328">hole and presses</text>
+  <text x="40" y="520" text-anchor="start" class="t" fill="#1f2328">on the wire</text>
+</svg>

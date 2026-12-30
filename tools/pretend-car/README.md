@@ -83,9 +83,15 @@ uses them for something of its own.
 
 ### The socket
 
-You can print it: **[OBD male female connector](https://www.thingiverse.com/thing:6350647)** by TA1GI, CC BY-SA. The one that these diagrams
-come from has it. For the adapter you need the female part and the cover. The contacts aren't printed: any flat metal ones that fit the holes, like in
-a usual OBD2 socket. Only five of them have to be there: 4, 5, 6, 14 and 16.
+You can print it: **[OBD male female connector](https://www.thingiverse.com/thing:6350647)** by TA1GI, CC BY-SA. PLA is good enough. You need the
+part with the 16 holes and both halves of the cover, and four small screws.
+
+No metal contacts are needed, the bare wire is the contact. That's how TA1GI does it, there are photos on that page:
+
+![From behind through the square hole, back through the small slot, pull it tight and twist it at the back](contact.svg)
+
+Only five pins need a wire: 4, 5, 6, 14 and 16. Before you connect the power supply, check with a multimeter that no strand touches the wire next to it,
+above all that 16 has no short circuit with any of the others.
 
 Without a printer, an OBD2 extension cable does it, with its plug cut off. Check with a multimeter which wire belongs to which pin, the colours
 are different everywhere.
