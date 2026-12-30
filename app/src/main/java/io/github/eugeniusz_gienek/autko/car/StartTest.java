@@ -77,7 +77,7 @@ public final class StartTest {
 
     /** The same two as in Battery.of */
     public static StartTest with(boolean trusted, double assumed) {
-        return new StartTest(trusted ? 0 : Correction.USUAL - assumed);
+        return new StartTest(trusted ? 0 : Correction.doubt(assumed));
     }
 
     public State state() {

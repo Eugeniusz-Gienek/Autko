@@ -6,6 +6,8 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
 import android.os.SystemClock;
@@ -685,5 +687,20 @@ public class ScreensTest {
         assertFalse(text, text.contains("ATRV → 5.5V"));
         assertEquals(8, text.split("==== \\d").length - 1);
         for (File each : folder.listFiles()) each.delete();
+    }
+
+    /** Somebody has tested an adapter with 0.3.2 already, and the numbers stay the same after an update. */
+    @Test
+    public void anUpdateDoesntChangeAKnownAdapter() {
+        SharedPreferences settings = at.getSharedPreferences("autko", Context.MODE_PRIVATE);
+        String known = "00:00:00:00:00:01", fresh = "00:00:00:00:00:02";
+        assertTrue(settings.contains("usual"));
+        settings.edit().remove("usual").putString("about " + known, "").commit();
+        assertEquals(0.9, new Store(at).assumed(known, 1), 0.0001);
+        assertEquals(1, new Store(at).assumed(fresh, 1), 0.0001);
+        // The next change doesn't touch it, either. And one that measures right gets nothing
+        assertEquals(1, new Store(at).assumed(fresh, 1.3), 0.0001);
+        assertEquals(0, new Store(at).assumed(known, 0), 0.0001);
+        settings.edit().remove("about " + known).remove("assumed " + known).remove("assumed " + fresh).commit();
     }
 }

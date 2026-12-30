@@ -66,6 +66,8 @@ public class StartTestTest {
 
     @Test
     public void startWithTheUsualAdded() {
+        // An older Autko has added 0.9 V, and that's no reason for more doubt
+        assertTrue(StartResult.of(run(12.6, 30, 10.2, 10, 12.4, 5, 14.2, 50), 20, false, 0.9).probablyFine());
         // Shown with 1 V more than measured. As good as it looks, or a little weak: nobody knows
         StartResult result = StartResult.of(run(12.6, 30, 10.2, 10, 12.4, 5, 14.2, 50), 20, false, 1.0);
         assertEquals(StartTest.Grade.UNSURE, result.grade);

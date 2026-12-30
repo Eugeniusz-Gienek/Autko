@@ -107,6 +107,9 @@ public class CheckTest {
         assertEquals(Battery.CHARGING, Battery.of(14.2, true, false, 1.0));
         assertEquals(Battery.UNSURE, Battery.of(13.1, true, false, 1.0));
         assertEquals(Battery.NOT_CHARGING, Battery.of(12.0, true, false, 1.0));
+        // An older Autko has added 0.9 V to this one, and that stays
+        assertEquals(Battery.UNSURE, Battery.of(12.5, false, false, 0.9));
+        assertEquals(Battery.LOW, Battery.of(12.0, false, false, 0.9));
         // Confirmed by the car or by hand, it's simply true
         assertEquals(Battery.FULL, Battery.of(12.6, false, true, 1.0));
     }

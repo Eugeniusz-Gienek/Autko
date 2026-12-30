@@ -23,7 +23,7 @@ public enum Battery {
     public static Battery of(double volts, boolean running, boolean trusted, double assumed) {
         if (trusted) return of(volts, running);
         double measured = volts - assumed;
-        Battery worst = of(measured, running), best = of(measured + Correction.USUAL, running);
+        Battery worst = of(measured, running), best = of(volts + Correction.doubt(assumed), running);
         if (worst == TOO_MUCH) return worst;
         // Even if it measures as much too low as they do, it's bad: then it can be said
         if (best.level != Level.FINE && best != TOO_MUCH) return best;

@@ -410,7 +410,7 @@ final class Session {
                 elm.correct(trusted ? correction : 0);
                 set(Phase.CHECKING);
                 elm.begin();
-                assumed = pretending() ? 0 : Correction.assumed(adapter, elm.version());
+                assumed = pretending() ? 0 : store.assumed(address, Correction.assumed(adapter, elm.version()));
                 if (!trusted) elm.correct(assumed);
             }
             look(mine);

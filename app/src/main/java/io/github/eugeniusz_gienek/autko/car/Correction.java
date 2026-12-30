@@ -28,6 +28,11 @@ public final class Correction {
         return name.toLowerCase(Locale.ROOT).contains("vlink") && version.contains("v2.3") ? USUAL : 0;
     }
 
+    /** By how much more it may still be than what's shown, with something assumed or without. */
+    static double doubt(double assumed) {
+        return assumed > 0 ? 0 : USUAL;
+    }
+
     /** Whether it makes sense together with what's known: with too much on a resting battery, the adapter can't be that wrong. */
     static boolean plausible(double volts, boolean running) {
         return Double.isNaN(volts) || volts > 18 || volts <= (running ? 15.2 : MOST_RESTING);

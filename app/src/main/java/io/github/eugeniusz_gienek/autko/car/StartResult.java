@@ -41,7 +41,7 @@ public final class StartResult {
         result.grade = test.grade(celsius);
         if (trusted) return result;
         result.about = true;
-        result.doubt = Correction.USUAL - assumed;
+        result.doubt = Correction.doubt(assumed);
         // Bad if the adapter is right, but fine if it's wrong as usual? Then nobody knows
         StartTest.Grade best = StartTest.grade(result.lowest + result.doubt, celsius);
         if (weak(best)) result.grade = best;

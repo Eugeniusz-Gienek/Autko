@@ -61,6 +61,15 @@ final class Store {
     Store(Context context) {
         settings = context.getSharedPreferences("autko", Context.MODE_PRIVATE);
         file = new AtomicFile(new File(context.getFilesDir(), "checks.json"));
+        if (!settings.contains("usual")) older();
+    }
+
+    /** Up to 0.3.2 it was 0.9 V. Whoever has compared their adapter with that already doesn't get other numbers by an update. */
+    private void older() {
+        SharedPreferences.Editor edit = settings.edit().putInt("usual", 1);
+        if (adapter() != null) edit.putFloat("assumed " + adapter(), 0.9f);
+        for (String key : settings.getAll().keySet()) if (key.startsWith("about ")) edit.putFloat("assumed " + key.substring(6), 0.9f);
+        edit.apply();
     }
 
     // ---- Settings
@@ -94,6 +103,15 @@ final class Store {
     /** What has to be added to this adapter's volts, NaN if nobody has compared it yet. */
     double correction(String address) {
         return address == null ? Double.NaN : settings.getFloat("correction " + address, Float.NaN);
+    }
+
+    /** What to add as long as nobody has compared it. It stays as it was the first time, whatever is usual in a later version. */
+    double assumed(String address, double usual) {
+        if (address == null || usual == 0) return usual;
+        float known = settings.getFloat("assumed " + address, Float.NaN);
+        if (!Float.isNaN(known)) return Math.round(known * 20) / 20.0;
+        settings.edit().putFloat("assumed " + address, (float) usual).apply();
+        return usual;
     }
 
     /** Whether somebody has set it by hand. Then Autko doesn't know better. */
