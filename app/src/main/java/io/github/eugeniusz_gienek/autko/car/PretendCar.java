@@ -47,7 +47,7 @@ public final class PretendCar implements Link {
     /** The voltage while the starter turns, NaN when it doesn't. */
     private double cranking(double t) {
         t -= 5;
-        double lowest = story == Story.WEAK_BATTERY ? 7.9 : 10.4;
+        double lowest = story == Story.WEAK_BATTERY ? 7.3 : 10.4;
         int tries = story == Story.HARD_START ? 4 : story == Story.WEAK_BATTERY ? 2 : 1;
         double lasts = story == Story.HARD_START ? 1.6 : story == Story.WEAK_BATTERY ? 2.2 : 0.9;
         for (int i = 0; i < tries; i++) {

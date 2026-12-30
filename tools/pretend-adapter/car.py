@@ -55,7 +55,7 @@ class Car:
 
     def _tries(self):
         """How often the starter has to turn, how long each time, and how low the voltage goes."""
-        return {'weak battery': (2, 2.2, 7.9), 'hard start': (4, 1.6, 10.4)}.get(self.story, (1, 0.9, 10.4))
+        return {'weak battery': (2, 2.2, 7.3), 'hard start': (4, 1.6, 10.4)}.get(self.story, (1, 0.9, 10.4))
 
     def _cranking(self):
         if self.turned is None:
