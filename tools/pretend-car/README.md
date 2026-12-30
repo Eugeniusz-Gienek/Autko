@@ -60,9 +60,18 @@ An LM338T makes 5 V for the board out of the 12 V. The wires to the CAN board an
 - the metal back of the LM338T is connected to OUT. It must not touch minus or the 12 V, not even through a heat sink. It gets warm, a small
   heat sink is a good idea
 - D1 lets you plug in USB at the same time, for a new program
-- other parts that work: 220 Ω and 680 Ω for R1 and R2 (5.1 V), and a usual diode like 1N4002 for D1. The ESP32 gets a bit less with that one, still enough
 - the power supply can have 9 to 14.5 V. With less the ESP32 may start again and again
-- a small ready-made step-down module set to 5 V does the same as the LM338T and stays cooler. It only has to be set before the ESP32 is connected
+
+Not every drawer has the same parts in it. These work as well:
+
+| Instead of | You can take |
+|---|---|
+| R1 120 Ω and R2 360 Ω | 220 Ω and 680 Ω, that makes 5.1 V. Any pair where R2 is three times R1, with R1 from 120 to 240 Ω |
+| SB560E | another Schottky diode for 1 A or more, like 1N5819, or a usual one like 1N4002 or 1N4007. The ESP32 gets a bit less with a usual one, still enough |
+| LM338T | LM317T or LM350T, they have the same legs |
+| LM338T, R1 and R2 | an L7805, but its legs are IN, minus, OUT, and its metal back is minus. The small 78L05 is too weak |
+| C1 and C2 470 µF | anything from 100 µF. C1 for 25 V or more, C2 for 10 V or more |
+| all of it | a small ready-made step-down module set to 5 V. It stays cooler. Set it before you connect the ESP32, and keep D1 |
 
 ### The adapter's pins
 
