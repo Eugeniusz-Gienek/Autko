@@ -15,7 +15,7 @@
     <string name="welcome">Dzień dobry! Zajrzyjmy do auta</string>
     <string name="welcome_text">Autko pyta auto, jak się czuje, i mówi to prostymi słowami.</string>
     <string name="welcome_1">Włóż mały adapter OBD2 z Bluetooth do gniazda w aucie. Zwykle jest pod kierownicą, w okolicy kolan.</string>
-    <string name="welcome_2">Przekręć kluczyk, aż zapalą się kontrolki na desce rozdzielczej. Silnik może być wyłączony.</string>
+    <string name="welcome_2">Przekręć kluczyk, aż na desce rozdzielczej zapali się dużo kontrolek, zwykle to drugie kliknięcie. Silnik może być wyłączony.</string>
     <string name="welcome_3">Dotknij przycisku poniżej. Android zapyta, czy Autko może znajdować urządzenia w pobliżu. Chodzi o adapter.</string>
     <string name="welcome_3_old">Dotknij przycisku poniżej. Android zapyta o lokalizację, bo na tym telefonie bez niej nie da się znaleźć urządzeń Bluetooth. Autko nie sprawdza, gdzie jesteś.</string>
     <string name="allow">Znajdź mój adapter</string>
@@ -50,7 +50,7 @@
     <string name="not_found_text">Autko szuka dalej. Zwykle pomaga to:</string>
     <string name="not_found_0">Czy jest włożony do gniazda w aucie? Zostań w aucie albo tuż obok, żeby telefon go słyszał.</string>
     <string name="not_found_1">Wyjmij adapter, odczekaj dziesięć sekund i wciśnij go do końca. Wiele z nich zasypia po 20 minutach bez pracy, a to je budzi. Powinna się zapalić mała lampka.</string>
-    <string name="not_found_2">Przekręć kluczyk, aż zapalą się kontrolki na desce rozdzielczej. Niektóre adaptery śpią, gdy auto jest wyłączone.</string>
+    <string name="not_found_2">Przekręć kluczyk, aż na desce rozdzielczej zapali się dużo kontrolek, zwykle to drugie kliknięcie. Niektóre adaptery śpią, gdy auto jest wyłączone.</string>
     <string name="not_found_3">Zamknij inne aplikacje do auta, także na innych telefonach. Adapter rozmawia tylko z jedną naraz.</string>
     <string name="not_found_4">To starszy adapter? Sparuj go raz w ustawieniach Bluetooth telefonu. PIN to zwykle 1234 lub 0000.</string>
     <string name="choose">Który jest twój?</string>
@@ -77,8 +77,8 @@
     <string name="checking_text">To potrwa mniej niż minutę.</string>
     <string name="no_ignition">Auto śpi</string>
     <string name="no_ignition_text">Adapter działa, ale auto nie odpowiada. Autko samo ruszy dalej, gdy tylko auto się obudzi.</string>
-    <string name="no_ignition_1">Z kluczykiem: przekręć go, aż zapalą się kontrolki na desce rozdzielczej.</string>
-    <string name="no_ignition_2">Z przyciskiem start: naciśnij go raz, nie dotykając pedału hamulca.</string>
+    <string name="no_ignition_1">Z kluczykiem: przekręć go do drugiego kliknięcia, gdy na desce rozdzielczej zapala się dużo kontrolek. Po pierwszym często działa tylko radio, a ostatnie uruchamia silnik.</string>
+    <string name="no_ignition_2">Z przyciskiem start: nie naciskaj hamulca ani sprzęgła. Naciskaj przycisk, aż zapali się dużo kontrolek, w wielu autach to dwa razy.</string>
     <string name="no_ignition_3">Jeśli to nie pomoże, uruchom silnik.</string>
     <string name="level_fine">Wszystko wygląda dobrze</string>
     <string name="level_fine_text">Komputery auta nie mają żadnych zastrzeżeń.</string>

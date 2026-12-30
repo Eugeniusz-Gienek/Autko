@@ -19,7 +19,7 @@
     <string name="welcome">Hello! Let\'s look at your car</string>
     <string name="welcome_text">Autko asks your car how it\'s doing and tells you in plain words.</string>
     <string name="welcome_1">Plug a small OBD2 adapter with Bluetooth into its socket in the car. It\'s usually under the steering wheel, near your knees.</string>
-    <string name="welcome_2">Turn the key until the lights on the dashboard come on. The engine can stay off.</string>
+    <string name="welcome_2">Turn the key until many lights come on in the dashboard, usually the second click. The engine can stay off.</string>
     <string name="welcome_3">Tap the button below. Android will ask if Autko may find devices nearby. It means the adapter.</string>
     <string name="welcome_3_old">Tap the button below. Android will ask about your location, because on this phone Bluetooth devices can\'t be found without it. Autko doesn\'t look at where you are.</string>
     <string name="allow">Find my adapter</string>
@@ -54,7 +54,7 @@
     <string name="not_found_text">Autko keeps looking. This helps most of the time:</string>
     <string name="not_found_0">Is it plugged into the car? Then stay in the car or right next to it, so that the phone can hear it.</string>
     <string name="not_found_1">Pull the adapter out, wait ten seconds and push it all the way in. Many fall asleep when nobody needs them for 20 minutes, and this wakes them up. A small light should come on.</string>
-    <string name="not_found_2">Turn the key until the lights on the dashboard come on. Some adapters sleep when the car is off.</string>
+    <string name="not_found_2">Turn the key until many lights come on in the dashboard, usually the second click. Some adapters sleep when the car is off.</string>
     <string name="not_found_3">Close other car apps, on other phones, too. The adapter can only talk to one at a time.</string>
     <string name="not_found_4">Is it an older adapter? Then pair it once in the phone\'s Bluetooth settings. The PIN is mostly 1234 or 0000.</string>
     <string name="choose">Which one is yours?</string>
@@ -81,8 +81,8 @@
     <string name="checking_text">That takes less than a minute.</string>
     <string name="no_ignition">The car is asleep</string>
     <string name="no_ignition_text">The adapter works, but the car doesn\'t answer. Autko goes on by itself as soon as it wakes up.</string>
-    <string name="no_ignition_1">With a key: turn it until the lights on the dashboard come on.</string>
-    <string name="no_ignition_2">With a start button: press it once without touching the brake pedal.</string>
+    <string name="no_ignition_1">With a key: turn it to the second click, when many lights come on in the dashboard. On the first click there\'s often only the radio, and the last one starts the engine.</string>
+    <string name="no_ignition_2">With a start button: don\'t press the brake or the clutch. Press the button until many lights come on, in many cars that\'s twice.</string>
     <string name="no_ignition_3">If that doesn\'t help, start the engine.</string>
     <string name="level_fine">Everything looks good</string>
     <string name="level_fine_text">The car\'s own computers have nothing to complain about.</string>
