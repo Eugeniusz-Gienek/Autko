@@ -84,7 +84,7 @@ uses them for something of its own.
 ### The socket
 
 You can print it: **[OBD male female connector](https://www.thingiverse.com/thing:6350647)** by TA1GI, CC BY-SA. PLA is good enough. You need the
-part with the 16 holes and both halves of the cover, and four small screws.
+part with the 16 holes and both halves of the cover, and four M2×20 screws with nuts. One half of the cover has six-sided pockets for them.
 
 No metal contacts are needed, the bare wire is the contact. That's how TA1GI does it, there are photos on that page:
 
