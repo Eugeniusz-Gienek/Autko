@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 690" width="860" height="690" role="img" aria-labelledby="t d">
+  <title id="t">The pins of an OBD2 socket and of an adapter</title>
+  <desc id="d">Socket from the front, wider row on top: 1 to 8 from left to right, below 9 to 16. The adapter, looking at its pins, is the other way round: 8 to 1, below 16 to 9. Used here: 16 is 12 V, 4 and 5 are minus, 6 is CANH, 14 is CANL.</desc>
+  <style>
+    text { font-family: "Helvetica Neue", Arial, "Liberation Sans", sans-serif; font-size: 18px }
+    .b { font-weight: 700 }
+    .s { font-size: 16px }
+    .p { font-weight: 700; font-size: 17px }
+    .h { font-weight: 700; font-size: 22px }
+    .n { font-weight: 700; font-size: 24px }
+    .o { font-size: 15px }
+    .w { fill: none; stroke-width: 3.5; stroke-linejoin: round; stroke-linecap: round }
+  </style>
+  <rect width="860" height="690" rx="12" fill="#fff"/>
+  <text x="430" y="44" text-anchor="middle" class="h" fill="#1f2328">The socket, from the front</text>
+  <text x="430" y="70" text-anchor="middle" class="t" fill="#1f2328">where the adapter goes in</text>
+  <path d="M55.0 104 Q53.0 92 67.0 92 H793.0 Q807.0 92 805.0 104 L779.0 310 Q777.0 322 765.0 322 H95.0 Q83.0 322 81.0 310 Z" fill="#f6f8fa" stroke="#1f2328" stroke-width="3"/>
+  <rect x="129.0" y="202" width="602.0" height="10" rx="5" fill="#d0d7de" stroke="#8c959f" stroke-width="1.5"/>
+  <rect x="99.0" y="136" width="74" height="50" rx="6" fill="#eaeef2" stroke="#8c959f" stroke-width="2"/>
+  <text x="136.0" y="169.0" text-anchor="middle" class="n" fill="#59636e">1</text>
+  <text x="136.0" y="125" text-anchor="middle" class="o" fill="#59636e">maker</text>
+  <rect x="183.0" y="136" width="74" height="50" rx="6" fill="#eaeef2" stroke="#8c959f" stroke-width="2"/>
+  <text x="220.0" y="169.0" text-anchor="middle" class="n" fill="#59636e">2</text>
+  <text x="220.0" y="125" text-anchor="middle" class="o" fill="#59636e">J1850 +</text>
+  <rect x="267.0" y="136" width="74" height="50" rx="6" fill="#eaeef2" stroke="#8c959f" stroke-width="2"/>
+  <text x="304.0" y="169.0" text-anchor="middle" class="n" fill="#59636e">3</text>
+  <text x="304.0" y="125" text-anchor="middle" class="o" fill="#59636e">maker</text>
+  <rect x="351.0" y="136" width="74" height="50" rx="6" fill="#1f2328" stroke="#1f2328" stroke-width="2"/>
+  <text x="388.0" y="169.0" text-anchor="middle" class="n" fill="#fff">4</text>
+  <text x="388.0" y="125" text-anchor="middle" class="p" fill="#1f2328">minus</text>
+  <rect x="435.0" y="136" width="74" height="50" rx="6" fill="#1f2328" stroke="#1f2328" stroke-width="2"/>
+  <text x="472.0" y="169.0" text-anchor="middle" class="n" fill="#fff">5</text>
+  <text x="472.0" y="125" text-anchor="middle" class="p" fill="#1f2328">minus</text>
+  <rect x="519.0" y="136" width="74" height="50" rx="6" fill="#0969da" stroke="#1f2328" stroke-width="2"/>
+  <text x="556.0" y="169.0" text-anchor="middle" class="n" fill="#fff">6</text>
+  <text x="556.0" y="125" text-anchor="middle" class="p" fill="#1f2328">CANH</text>
+  <rect x="603.0" y="136" width="74" height="50" rx="6" fill="#eaeef2" stroke="#8c959f" stroke-width="2"/>
+  <text x="640.0" y="169.0" text-anchor="middle" class="n" fill="#59636e">7</text>
+  <text x="640.0" y="125" text-anchor="middle" class="o" fill="#59636e">K-line</text>
+  <rect x="687.0" y="136" width="74" height="50" rx="6" fill="#eaeef2" stroke="#8c959f" stroke-width="2"/>
+  <text x="724.0" y="169.0" text-anchor="middle" class="n" fill="#59636e">8</text>
+  <text x="724.0" y="125" text-anchor="middle" class="o" fill="#59636e">maker</text>
+  <rect x="99.0" y="228" width="74" height="50" rx="6" fill="#eaeef2" stroke="#8c959f" stroke-width="2"/>
+  <text x="136.0" y="261.0" text-anchor="middle" class="n" fill="#59636e">9</text>
+  <text x="136.0" y="300" text-anchor="middle" class="o" fill="#59636e">maker</text>
+  <rect x="183.0" y="228" width="74" height="50" rx="6" fill="#eaeef2" stroke="#8c959f" stroke-width="2"/>
+  <text x="220.0" y="261.0" text-anchor="middle" class="n" fill="#59636e">10</text>
+  <text x="220.0" y="300" text-anchor="middle" class="o" fill="#59636e">J1850 −</text>
+  <rect x="267.0" y="228" width="74" height="50" rx="6" fill="#eaeef2" stroke="#8c959f" stroke-width="2"/>
+  <text x="304.0" y="261.0" text-anchor="middle" class="n" fill="#59636e">11</text>
+  <text x="304.0" y="300" text-anchor="middle" class="o" fill="#59636e">maker</text>
+  <rect x="351.0" y="228" width="74" height="50" rx="6" fill="#eaeef2" stroke="#8c959f" stroke-width="2"/>
+  <text x="388.0" y="261.0" text-anchor="middle" class="n" fill="#59636e">12</text>
+  <text x="388.0" y="300" text-anchor="middle" class="o" fill="#59636e">maker</text>
+  <rect x="435.0" y="228" width="74" height="50" rx="6" fill="#eaeef2" stroke="#8c959f" stroke-width="2"/>
+  <text x="472.0" y="261.0" text-anchor="middle" class="n" fill="#59636e">13</text>
+  <text x="472.0" y="300" text-anchor="middle" class="o" fill="#59636e">maker</text>
+  <rect x="519.0" y="228" width="74" height="50" rx="6" fill="#0969da" stroke="#1f2328" stroke-width="2"/>
+  <text x="556.0" y="261.0" text-anchor="middle" class="n" fill="#fff">14</text>
+  <text x="556.0" y="300" text-anchor="middle" class="p" fill="#1f2328">CANL</text>
+  <rect x="603.0" y="228" width="74" height="50" rx="6" fill="#eaeef2" stroke="#8c959f" stroke-width="2"/>
+  <text x="640.0" y="261.0" text-anchor="middle" class="n" fill="#59636e">15</text>
+  <text x="640.0" y="300" text-anchor="middle" class="o" fill="#59636e">L-line</text>
+  <rect x="687.0" y="228" width="74" height="50" rx="6" fill="#d1242f" stroke="#1f2328" stroke-width="2"/>
+  <text x="724.0" y="261.0" text-anchor="middle" class="n" fill="#fff">16</text>
+  <text x="724.0" y="300" text-anchor="middle" class="p" fill="#1f2328">12 V</text>
+  <text x="430" y="384" text-anchor="middle" class="h" fill="#1f2328">The adapter, looking at its pins</text>
+  <text x="430" y="410" text-anchor="middle" class="t" fill="#1f2328">and the same for the socket from behind, where your wires are</text>
+  <path d="M55.0 444 Q53.0 432 67.0 432 H793.0 Q807.0 432 805.0 444 L779.0 650 Q777.0 662 765.0 662 H95.0 Q83.0 662 81.0 650 Z" fill="#fff" stroke="#1f2328" stroke-width="3"/>
+  <rect x="129.0" y="542" width="602.0" height="10" rx="5" fill="#fff" stroke="#1f2328" stroke-width="1.5"/>
+  <rect x="99.0" y="476" width="74" height="50" rx="6" fill="#eaeef2" stroke="#8c959f" stroke-width="2"/>
+  <text x="136.0" y="509.0" text-anchor="middle" class="n" fill="#59636e">8</text>
+  <rect x="183.0" y="476" width="74" height="50" rx="6" fill="#eaeef2" stroke="#8c959f" stroke-width="2"/>
+  <text x="220.0" y="509.0" text-anchor="middle" class="n" fill="#59636e">7</text>
+  <rect x="267.0" y="476" width="74" height="50" rx="6" fill="#0969da" stroke="#1f2328" stroke-width="2"/>
+  <text x="304.0" y="509.0" text-anchor="middle" class="n" fill="#fff">6</text>
+  <text x="304.0" y="465" text-anchor="middle" class="p" fill="#1f2328">CANH</text>
+  <rect x="351.0" y="476" width="74" height="50" rx="6" fill="#1f2328" stroke="#1f2328" stroke-width="2"/>
+  <text x="388.0" y="509.0" text-anchor="middle" class="n" fill="#fff">5</text>
+  <text x="388.0" y="465" text-anchor="middle" class="p" fill="#1f2328">minus</text>
+  <rect x="435.0" y="476" width="74" height="50" rx="6" fill="#1f2328" stroke="#1f2328" stroke-width="2"/>
+  <text x="472.0" y="509.0" text-anchor="middle" class="n" fill="#fff">4</text>
+  <text x="472.0" y="465" text-anchor="middle" class="p" fill="#1f2328">minus</text>
+  <rect x="519.0" y="476" width="74" height="50" rx="6" fill="#eaeef2" stroke="#8c959f" stroke-width="2"/>
+  <text x="556.0" y="509.0" text-anchor="middle" class="n" fill="#59636e">3</text>
+  <rect x="603.0" y="476" width="74" height="50" rx="6" fill="#eaeef2" stroke="#8c959f" stroke-width="2"/>
+  <text x="640.0" y="509.0" text-anchor="middle" class="n" fill="#59636e">2</text>
+  <rect x="687.0" y="476" width="74" height="50" rx="6" fill="#eaeef2" stroke="#8c959f" stroke-width="2"/>
+  <text x="724.0" y="509.0" text-anchor="middle" class="n" fill="#59636e">1</text>
+  <rect x="99.0" y="568" width="74" height="50" rx="6" fill="#d1242f" stroke="#1f2328" stroke-width="2"/>
+  <text x="136.0" y="601.0" text-anchor="middle" class="n" fill="#fff">16</text>
+  <text x="136.0" y="640" text-anchor="middle" class="p" fill="#1f2328">12 V</text>
+  <rect x="183.0" y="568" width="74" height="50" rx="6" fill="#eaeef2" stroke="#8c959f" stroke-width="2"/>
+  <text x="220.0" y="601.0" text-anchor="middle" class="n" fill="#59636e">15</text>
+  <rect x="267.0" y="568" width="74" height="50" rx="6" fill="#0969da" stroke="#1f2328" stroke-width="2"/>
+  <text x="304.0" y="601.0" text-anchor="middle" class="n" fill="#fff">14</text>
+  <text x="304.0" y="640" text-anchor="middle" class="p" fill="#1f2328">CANL</text>
+  <rect x="351.0" y="568" width="74" height="50" rx="6" fill="#eaeef2" stroke="#8c959f" stroke-width="2"/>
+  <text x="388.0" y="601.0" text-anchor="middle" class="n" fill="#59636e">13</text>
+  <rect x="435.0" y="568" width="74" height="50" rx="6" fill="#eaeef2" stroke="#8c959f" stroke-width="2"/>
+  <text x="472.0" y="601.0" text-anchor="middle" class="n" fill="#59636e">12</text>
+  <rect x="519.0" y="568" width="74" height="50" rx="6" fill="#eaeef2" stroke="#8c959f" stroke-width="2"/>
+  <text x="556.0" y="601.0" text-anchor="middle" class="n" fill="#59636e">11</text>
+  <rect x="603.0" y="568" width="74" height="50" rx="6" fill="#eaeef2" stroke="#8c959f" stroke-width="2"/>
+  <text x="640.0" y="601.0" text-anchor="middle" class="n" fill="#59636e">10</text>
+  <rect x="687.0" y="568" width="74" height="50" rx="6" fill="#eaeef2" stroke="#8c959f" stroke-width="2"/>
+  <text x="724.0" y="601.0" text-anchor="middle" class="n" fill="#59636e">9</text>
+</svg>

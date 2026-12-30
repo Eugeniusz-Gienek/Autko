@@ -52,6 +52,8 @@ Hold the adapter so that you look at its pins, the wider row on top:
 - the two pins in the middle of the wider row (4 and 5): minus
 - the leftmost pin of the narrower row (16): plus 12 V
 
+There's [a picture of the pins](../pretend-car#which-pin-is-where) at the pretend car.
+
 A Vgate iCar Pro S needs about 42 mA, with peaks of 90 mA. After 20 minutes without any app it falls asleep: the power supply
 shows zero then, and no phone finds it until it has been unplugged and plugged in again.
 

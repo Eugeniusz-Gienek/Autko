@@ -14,6 +14,7 @@ If you only want to try Autko, you don't need any of this: "Try without a car" i
 - an **ESP32-C3 "Super Mini"** or another board with an ESP32, C3, C6 or S3. They have a CAN controller inside
 - a CAN transceiver for 3.3 V, like Waveshare's **SN65HVD230** board
 - the adapter, and a power supply with 12 V for it. It can power the board as well, see below
+- a socket that the adapter fits into, [printed](#the-socket) or from an extension cable
 
 ## Wires
 
@@ -73,16 +74,21 @@ Not every drawer has the same parts in it. These work as well:
 | C1 and C2 470 µF | anything from 100 µF. C1 for 25 V or more, C2 for 10 V or more |
 | all of it | a small ready-made step-down module set to 5 V. It stays cooler. Set it before you connect the ESP32, and keep D1 |
 
-### The adapter's pins
+### Which pin is where
 
-Look at the adapter's pins, the wider row on top. From left to right:
+![The pins of the socket from the front, and of the adapter, where everything is the other way round](pins.svg)
 
-```
- 8   7  [6] [5] [4]  3   2   1
-[16] 15 [14] 13  12  11  10  9
-```
+The wider row is on top. Only the coloured ones are needed. The others are for older cars (J1850, K-line and L-line), or each car maker
+uses them for something of its own.
 
-A socket seen from the front is the other way round: 1 is on the top left, 16 on the bottom right.
+### The socket
+
+You can print it: **[OBD male female connector](https://www.thingiverse.com/thing:6350647)** by TA1GI, CC BY-SA. The one that these diagrams
+come from has it. For the adapter you need the female part and the cover. The contacts aren't printed: any flat metal ones that fit the holes, like in
+a usual OBD2 socket. Only five of them have to be there: 4, 5, 6, 14 and 16.
+
+Without a printer, an OBD2 extension cable does it, with its plug cut off. Check with a multimeter which wire belongs to which pin, the colours
+are different everywhere.
 
 One end of the cable needs a resistor of 120 Ω between CANH and CANL. Waveshare's board has it.
 
