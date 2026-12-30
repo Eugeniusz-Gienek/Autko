@@ -27,6 +27,8 @@ No ads, no account, no tracking. It doesn't even have the internet permission.
 ## What it does
 
 - **One answer first**, with a color, a sign and a face, and what to do now. The details are one tap away
+- **Keeps looking.** As long as the adapter is connected the answer changes by itself, and it says when it looked the last time. If the
+  alternator gives up on the way or a new fault appears, you get a notification
 - **Explains the fault codes**: what it is, how bad it is, what to do about it. All 9533 generic codes are sorted into a few
   dozen troubles that an owner can do something with
 - **Tells if it's the battery.** The starting test watches the voltage while you start the engine. If it needed five tries and

@@ -1,0 +1,4 @@
+* Keeps looking at the car: the answer changes by itself, and if something bad begins while you drive, you get a notification
+* Says when it looked the last time
+* Corrects adapters that measure too high, too
+* If less voltage arrives at the adapter than the car has, for example because of a worn socket, Autko believes the car. No more false "The battery isn't being charged"

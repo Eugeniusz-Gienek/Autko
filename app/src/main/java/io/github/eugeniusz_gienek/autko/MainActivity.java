@@ -273,6 +273,8 @@ public class MainActivity extends Activity {
         visible = true;
         registerReceiver(bluetoothChanged, new IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED));
         Reminder.hide(this);
+        // It's on the first page, too
+        StayService.unwarn(this);
         session.listen(news);
         session.start();
         examples();

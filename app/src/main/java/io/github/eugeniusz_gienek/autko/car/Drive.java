@@ -34,7 +34,7 @@ public final class Drive {
         drive.began = sheet.began;
         drive.about = sheet.about;
         if (sheet.rows.isEmpty()) return drive;
-        double[] volts = sheet.volts(), coolant = sheet.column(Value.COOLANT), speed = sheet.column(Value.SPEED), rpm = sheet.column(Value.RPM);
+        double[] volts = sheet.volts(), car = sheet.column(Value.VOLTAGE), coolant = sheet.column(Value.COOLANT), speed = sheet.column(Value.SPEED), rpm = sheet.column(Value.RPM);
         double[] first = trims(sheet, Value.TRIM_SHORT_1, Value.TRIM_LONG_1), second = trims(sheet, Value.TRIM_SHORT_2, Value.TRIM_LONG_2);
         int rows = sheet.rows.size();
         double[] charging = nothing(rows), one = nothing(rows), two = nothing(rows), idle = nothing(rows);
@@ -45,7 +45,7 @@ public final class Drive {
             drive.seconds = now;
             // Without a sensor for that, ten minutes have to do
             boolean warm = Double.isNaN(coolant[i]) ? now > 600 : coolant[i] >= WARM;
-            if (now >= 60) charging[i] = volts[i];
+            if (now >= 60) charging[i] = Correction.best(volts[i], car[i], true);
             if (warm) {
                 one[i] = first[i];
                 two[i] = second[i];

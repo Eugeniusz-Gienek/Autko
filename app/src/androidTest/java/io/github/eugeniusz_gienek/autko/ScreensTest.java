@@ -546,6 +546,34 @@ public class ScreensTest {
         }
     }
 
+    /** The engine's computer sees 14 V, and the socket only 12: a worn contact, and no reason to go to a garage without detours. */
+    @Test
+    public void theSocketGetsLess() {
+        drive(PretendCar.Story.HEALTHY);
+        Check check = new Check();
+        check.time = System.currentTimeMillis();
+        check.vin = "AUTKOTESTCAR00002";
+        check.running = check.trusted = true;
+        check.volts = 12.0;
+        check.values.put(Value.RPM, 812.0);
+        check.values.put(Value.VOLTAGE, 14.0);
+        List<Finding> findings = Judge.findings(check, session.codes());
+        assertEquals(Level.FINE, Judge.level(check, findings));
+        for (String tag : new String[] {"en", "pl", "uk"}) {
+            language(tag);
+            Phone.on(() -> at.open(new ResultPage(at, new Store.Entry(check, Judge.level(check, findings)))));
+            assertTrue(Phone.all(at).contains(at.getString(R.string.battery_charging)));
+            assertTrue(Phone.all(at).contains(at.getString(R.string.battery_lost, Look.volts(at, 12.0))));
+            assertTrue(Phone.all(at).contains(Look.volts(at, 14.0)));
+            Phone.readable(at, tag + " less at the socket");
+            Phone.picture(at, tag + "-lost");
+            Phone.tap(at, R.string.report);
+            assertTrue(Phone.all(at).contains(Look.volts(at, 12.0) + ", " + at.getString(R.string.report_lost)));
+            Phone.picture(at, tag + "-lost-report");
+            Phone.on(at::home);
+        }
+    }
+
     private void checked(Check check, String vin, long ago) {
         Check other = new Check();
         other.time = System.currentTimeMillis() - ago;

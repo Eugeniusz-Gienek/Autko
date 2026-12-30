@@ -317,6 +317,8 @@
     <string name="warning_channel">Warnings while driving</string>
     <string name="now_runs">Engine on</string>
     <string name="now_off">Engine off</string>
+    <string name="heard">Last look: %1$s. Autko goes on looking by itself.</string>
+    <string name="heard_last">Last look: %1$s. The adapter isn\'t connected any more, so it may be different by now.</string>
     <string name="stay_card">Going for a drive?</string>
     <string name="stay_card_text">Leave the adapter in. Autko goes on by itself, also when you use other apps or the screen is off, and remembers how the car is doing.</string>
     <string name="over">Over time</string>
@@ -419,6 +421,8 @@
     <string name="battery_probably">The battery is probably fine</string>
     <string name="battery_probably_text">Adapters of this kind usually measure %1$s too little, so Autko has added that. As soon as the car is awake, it can often confirm it.</string>
     <string name="battery_probably_awake">Adapters of this kind usually measure %1$s too little, so Autko has added that. This car doesn\'t tell its own value, but a multimeter or a garage can confirm it.</string>
+    <string name="battery_lost">That\'s what the car itself measures. Only %1$s arrive at the adapter: it has poor contact, or it measures wrong. Take it out and push it back in firmly. If that doesn\'t help, mention it at the next service.</string>
+    <string name="report_lost">less than the car itself measures</string>
     <string name="have_multimeter">I have a multimeter</string>
     <string name="adjust_state_assumed">Assumed for this kind of adapter: %1$s. Autko corrects it by itself if the car says something else.</string>
     <string name="adjust">Adjust the voltage</string>

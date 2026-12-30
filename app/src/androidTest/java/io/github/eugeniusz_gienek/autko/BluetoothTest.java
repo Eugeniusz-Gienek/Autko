@@ -12,6 +12,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import io.github.eugeniusz_gienek.autko.car.Battery;
 import io.github.eugeniusz_gienek.autko.car.Drive;
+import io.github.eugeniusz_gienek.autko.car.Level;
+import io.github.eugeniusz_gienek.autko.car.Lookout;
 import io.github.eugeniusz_gienek.autko.car.StartTest;
 import io.github.eugeniusz_gienek.autko.car.Trouble;
 
@@ -219,6 +221,35 @@ public class BluetoothTest {
         assertTrue(StayService.there());
         assertTrue(session.drives.running().seconds > before + 15);
         assertEquals(1, notifications.getActiveNotifications().length);
+
+        // The alternator gives up on the way, and nobody looks at Autko. It has to say so by itself
+        Lookout.driving = 10000;
+        assertEquals(Level.FINE, session.level());
+        car("alternator off");
+        Phone.wait("warned", 60, () -> session.check.battery() == Battery.NOT_CHARGING && notifications.getActiveNotifications().length == 2);
+        Phone.shell("cmd statusbar expand-notifications");
+        SystemClock.sleep(2500);
+        Phone.screen("bluetooth-warning");
+        Phone.shell("cmd statusbar collapse");
+        // Whoever opens Autko now reads that, and not the good news from before
+        MainActivity warned = Phone.open();
+        assertTrue(Phone.all(warned).contains(warned.getString(R.string.battery_not)));
+        assertTrue(Phone.all(warned).contains(warned.getString(R.string.level_soon)));
+        Phone.picture(warned, "bluetooth-not-charging");
+        Phone.wait("the warning goes", 10, () -> notifications.getActiveNotifications().length == 1);
+        // It changes while somebody looks at it, and nobody has to tap anything
+        car("alternator on");
+        Phone.wait("charging again", 60, () -> Phone.all(warned).contains(warned.getString(R.string.battery_charging)));
+        assertTrue(Phone.all(warned).contains(warned.getString(R.string.level_fine)));
+        car("code 0455");
+        Phone.wait("one more code", 60, () -> Phone.all(warned).contains(warned.getString(Words.title(Trouble.EVAPORATION))));
+        Phone.picture(warned, "bluetooth-by-itself");
+        car("code");
+        Phone.wait("and none", 60, () -> Phone.all(warned).contains(warned.getString(R.string.level_fine)));
+        assertEquals("nobody has tapped anything", Session.Phase.DONE, session.phase);
+        Lookout.driving = 120000;
+        Phone.shell("input keyevent KEYCODE_HOME");
+        SystemClock.sleep(3000);
 
         // The starter of another car would have done that: the adapter is gone for a moment, and the drive goes on
         car("unplug");

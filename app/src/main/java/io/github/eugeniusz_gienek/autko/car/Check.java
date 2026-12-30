@@ -45,6 +45,8 @@ public final class Check {
     public boolean lamp;
     public final List<Code> codes = new ArrayList<>();
     public final Map<Value, Double> values = new EnumMap<>(Value.class);
+    /** How many codes each computer says it has, and whether it wants the light on. One question is enough to see if that has changed. */
+    public String memory = "";
     /** What it was like when the first fault got written down. */
     public String frozenCode = "";
     public final Map<Value, Double> frozen = new EnumMap<>(Value.class);
@@ -57,7 +59,66 @@ public final class Check {
     }
 
     public Battery battery() {
-        return Battery.of(volts, running, trusted, assumed);
+        return battery(volts, value(Value.VOLTAGE), running, trusted, assumed);
+    }
+
+    static Battery battery(double volts, double car, boolean running, boolean trusted, double assumed) {
+        double best = Correction.best(volts, car, running);
+        return best > volts ? Battery.of(best, running, true, 0) : Battery.of(volts, running, trusted, assumed);
+    }
+
+    /** The same car a while later, when its computers are asleep and only the adapter still says something. No engine runs then. */
+    public Check resting(double now) {
+        Check later = new Check();
+        later.time = System.currentTimeMillis();
+        later.adapter = adapter;
+        later.version = version;
+        later.protocol = protocol;
+        later.vin = vin;
+        later.volts = now;
+        later.trusted = trusted;
+        later.assumed = assumed;
+        later.example = example;
+        later.lamp = lamp;
+        later.memory = memory;
+        later.codes.addAll(codes);
+        later.values.putAll(values);
+        // They were about the running engine
+        for (Value value : new Value[] {Value.RPM, Value.SPEED, Value.LOAD, Value.MANIFOLD, Value.TIMING, Value.AIR_FLOW, Value.RUNNING, Value.FUEL_RATE, Value.VOLTAGE}) {
+            later.values.remove(value);
+        }
+        // What gets lost on the way to the adapter is still the same
+        if (lost() > 0) later.values.put(Value.VOLTAGE, now + lost());
+        later.frozenCode = frozenCode;
+        later.frozen.putAll(frozen);
+        later.monitors.putAll(monitors);
+        return later;
+    }
+
+    /** See memory. Null if the car doesn't answer right now. */
+    public static String memory(Elm elm) throws IOException {
+        try {
+            return memory(elm.car("0101"));
+        } catch (Elm.Silent e) {
+            return null;
+        }
+    }
+
+    private static String memory(List<Reply> replies) {
+        // They may answer in any order
+        java.util.TreeSet<String> all = new java.util.TreeSet<>();
+        for (Reply reply : replies) all.add(reply.from + " " + reply.at(2));
+        return all.isEmpty() ? null : all.toString();
+    }
+
+    /** The adapter's volts, or the car's own if the adapter clearly gets less. */
+    public double best() {
+        return Correction.best(volts, value(Value.VOLTAGE), running);
+    }
+
+    /** How much less the adapter gets than the car has, 0 if that's nothing special. */
+    public double lost() {
+        return Double.isNaN(volts) ? 0 : best() - volts;
     }
 
     /** Takes the assumption back if it makes no sense. */
@@ -77,7 +138,10 @@ public final class Check {
         check.running = one(elm, Value.RPM, supported) > 300;
 
         progress.at(Step.CODES);
-        for (Reply reply : elm.car("0101")) {
+        List<Reply> replies = elm.car("0101");
+        String memory = memory(replies);
+        if (memory != null) check.memory = memory;
+        for (Reply reply : replies) {
             if ((reply.at(2) & 0x80) != 0) check.lamp = true;
             // The one with the most tests is the engine's
             Map<Monitor, Boolean> tests = monitors(reply);

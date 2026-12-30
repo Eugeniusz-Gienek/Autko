@@ -96,7 +96,7 @@ final class HistoryPage extends Page {
             } else {
                 title = title(entry);
                 below.append(at.getString(entry.check.running ? R.string.history_running : R.string.history_off,
-                        Double.isNaN(entry.check.volts) ? "–" : (entry.check.trusted ? "" : "≈ ") + Look.volts(at, entry.check.volts)));
+                        Answer.volts(at, entry.check)));
                 Set<String> codes = new LinkedHashSet<>();
                 for (Code code : entry.check.codes) codes.add(code.name);
                 if (!codes.isEmpty()) below.append("\n").append(String.join(", ", codes));

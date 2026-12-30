@@ -17,6 +17,8 @@ import java.util.List;
 final class HomePage extends Page {
     private CarView car;
     private TextView headline, words;
+    /** What changes all the time, while the rest of the answer stays as it is. */
+    private TextView heard, volts;
     private LinearLayout rest;
     private String showing = "";
 
@@ -53,11 +55,15 @@ final class HomePage extends Page {
         Session.Phase phase = session.phase;
         Check check = session.check;
         // Only if there's really something new, or somebody's finger lands on something else
-        String now = phase + " " + (phase == Session.Phase.CHECKING ? session.step : "") + (phase == Session.Phase.DONE && check != null ? check.time : 0)
+        String now = phase + " " + (phase == Session.Phase.CHECKING ? session.step : "") + (phase == Session.Phase.DONE ? session.answer : "")
                 + (phase == Session.Phase.NO_IGNITION ? session.volts : "") + (phase == Session.Phase.CHOOSE ? session.nearby.size() : "") + session.pretending()
                 + session.connected() + Reminder.allowed(at);
-        if (now.equals(showing)) return;
+        if (now.equals(showing)) {
+            if (phase == Session.Phase.DONE && check != null) numbers(check);
+            return;
+        }
         showing = now;
+        heard = volts = null;
         rest.removeAllViews();
         switch (phase) {
             case IDLE: case SEARCHING:
@@ -205,14 +211,18 @@ final class HomePage extends Page {
         Level level = session.today(check, Judge.level(check, findings));
         face(level, false, false, false);
         say(Words.headline(level), at.getString(Answer.text(level)));
-        if (!session.pretending()) which(check.vin);
+        if (!session.pretending()) {
+            heard = Look.add(rest, Look.quiet(at, ""), 14);
+            heard.setGravity(Gravity.CENTER_HORIZONTAL);
+            which(check.vin);
+        }
         // Nobody should start an engine that has to stay off
-        if (level == Level.STOP) button(R.string.road, true, () -> at.open(new RoadPage(at, check, findings)));
-        Answer.show(at, rest, check, findings);
+        if (level == Level.STOP) button(R.string.road, true, () -> at.open(new RoadPage(at, session.check, session.findings)));
+        volts = Answer.show(at, rest, check, findings);
         // That one needs the adapter
         boolean test = level != Level.STOP && session.connected();
         if (test) Look.add(rest, Look.button(at, R.string.start_test, true, () -> at.open(new StartPage(at))), 22);
-        Look.add(rest, Look.button(at, R.string.report, !test && level != Level.STOP, () -> at.open(new ReportPage(at, check, findings))), test ? 12 : 22);
+        Look.add(rest, Look.button(at, R.string.report, !test && level != Level.STOP, () -> at.open(new ReportPage(at, session.check, session.findings))), test ? 12 : 22);
         Look.add(rest, Look.button(at, R.string.again, false, session::again), 12);
         if (!session.pretending()) {
             if (session.connected() && session.store().remembers()) Look.add(rest, Look.entry(at, R.drawable.ic_car, R.color.accent, at.getString(R.string.stay_card), at.getString(R.string.stay_card_text), null), 22);
@@ -221,6 +231,18 @@ final class HomePage extends Page {
                     at.getString(check.vin.isEmpty() ? R.string.car_unknown_text : R.string.car_text), () -> at.open(new HistoryPage(at, check.vin))), 14);
         }
         Answer.limits(at, rest);
+        numbers(check);
+    }
+
+    /** The newest ones, and how new they are. An old "Everything looks good" mustn't pass for one of today. */
+    private void numbers(Check check) {
+        if (volts != null) set(volts, Answer.volts(at, check, session.now(check)));
+        if (heard != null) set(heard, at.getString(session.connected() ? R.string.heard : R.string.heard_last, Look.when(at, session.heard)));
+    }
+
+    /** TalkBack and the layout shouldn't get busy for nothing. */
+    private static void set(TextView view, String text) {
+        if (!text.contentEquals(view.getText())) view.setText(text);
     }
 
     /** With several cars it has to say which one this is, before anybody has the wrong one repaired. */

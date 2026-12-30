@@ -313,6 +313,8 @@
     <string name="warning_channel">Ostrzeżenia podczas jazdy</string>
     <string name="now_runs">Silnik pracuje</string>
     <string name="now_off">Silnik wyłączony</string>
+    <string name="heard">Ostatnie sprawdzenie: %1$s. Autko samo sprawdza dalej.</string>
+    <string name="heard_last">Ostatnie sprawdzenie: %1$s. Adapter nie jest już połączony, więc teraz może być inaczej.</string>
     <string name="stay_card">Jedziesz?</string>
     <string name="stay_card_text">Zostaw adapter w gnieździe. Autko działa dalej samo, także gdy używasz innych aplikacji lub ekran jest wyłączony, i zapamiętuje, jak ma się auto.</string>
     <string name="over">Z biegiem czasu</string>
@@ -415,6 +417,8 @@
     <string name="battery_probably">Akumulator jest raczej w porządku</string>
     <string name="battery_probably_text">Takie adaptery zwykle mierzą o %1$s za mało, więc Autko to doliczyło. Gdy auto się obudzi, często samo może to potwierdzić.</string>
     <string name="battery_probably_awake">Takie adaptery zwykle mierzą o %1$s za mało, więc Autko to doliczyło. To auto nie podaje własnej wartości, ale potwierdzi to miernik albo warsztat.</string>
+    <string name="battery_lost">Tyle mierzy samo auto. Do adaptera dociera tylko %1$s: adapter słabo styka albo źle mierzy. Wyjmij go i włóż z powrotem, mocno dociskając. Jeśli to nie pomoże, wspomnij o tym przy następnym przeglądzie.</string>
+    <string name="report_lost">mniej, niż mierzy samo auto</string>
     <string name="have_multimeter">Mam miernik</string>
     <string name="adjust_state_assumed">Przyjęte dla takich adapterów: %1$s. Autko samo to poprawi, jeśli auto poda co innego.</string>
     <string name="adjust">Skoryguj napięcie</string>

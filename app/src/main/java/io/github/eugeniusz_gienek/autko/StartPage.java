@@ -76,7 +76,7 @@ final class StartPage extends Page {
         if (check != null && !check.running) celsius = check.value(Value.OUTSIDE);
         if (check != null && Double.isNaN(celsius) && !check.running) celsius = check.value(Value.INTAKE_AIR);
         boolean trusted = session.trusted || session.pretending();
-        StartTest test = StartTest.with(trusted, session.assumed);
+        StartTest test = session.startTest(trusted);
         this.test = test;
         now = Double.NaN;
         part = Part.WATCHING;
@@ -95,7 +95,7 @@ final class StartPage extends Page {
                 }
                 // The screen doesn't need to know faster than somebody can read
                 if (told.compareAndSet(true, false)) at.runOnUiThread(this::news);
-                if (test.alreadyRunning()) break;
+                if (test.alreadyRunning() && !stands(elm, test)) break;
             }
             if (Double.isNaN(celsius) && test.state() == StartTest.State.STARTED) {
                 // It was asleep before. A cold battery is allowed to be weaker, so that has to be known
@@ -114,6 +114,23 @@ final class StartPage extends Page {
             }
             at.runOnUiThread(() -> finish(test));
         });
+    }
+
+    /** With so much voltage the engine usually runs, but the car knows better. */
+    private static boolean stands(Elm elm, StartTest test) throws IOException {
+        double rpm;
+        try {
+            elm.greetCar();
+            rpm = Check.one(elm, Value.RPM, Check.supported(elm));
+        } catch (Elm.Silent e) {
+            // It's asleep, so nothing runs
+            rpm = 0;
+        }
+        if (!(rpm <= 300)) return false;
+        synchronized (test) {
+            test.standing();
+        }
+        return true;
     }
 
     private void watching() {
@@ -160,7 +177,7 @@ final class StartPage extends Page {
         part = Part.AFTER;
         if (!finished.alreadyRunning()) {
             synchronized (finished) {
-                result = StartResult.of(finished, celsius, session.trusted || session.pretending(), session.assumed);
+                result = session.startResult(finished, celsius);
                 if (session.check != null) result.vin = session.check.vin;
             }
             session.tested(result);
