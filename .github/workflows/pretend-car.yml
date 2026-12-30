@@ -1,0 +1,46 @@
+# The car on the desk, tools/pretend-car: tests what it answers, and builds it for the usual ESP32 boards. The files to put on a
+# board are at the bottom of the run's page.
+name: Pretend car
+
+on:
+  push:
+    branches: ['**']
+    paths: ['tools/pretend-car/**', 'tools/pretend-adapter/car.py', '.github/workflows/pretend-car.yml']
+  pull_request:
+    paths: ['tools/pretend-car/**', 'tools/pretend-adapter/car.py', '.github/workflows/pretend-car.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Test and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Does it answer like a car?
+        run: python3 tools/pretend-car/test.py
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Install the ESP32 tools
+        run: |
+          arduino-cli config init
+          arduino-cli config set board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32@4.0.0
+          arduino-cli core list
+      - name: Build
+        run: |
+          mkdir out
+          for board in esp32c3:CDCOnBoot=cdc,FlashMode=dio esp32c6:CDCOnBoot=cdc esp32s3:CDCOnBoot=cdc esp32; do
+            chip=${board%%:*}
+            arduino-cli compile --warnings default --fqbn "esp32:esp32:$board" --output-dir "build/$chip" tools/pretend-car
+            # The first one is for an empty board. The other one keeps what the board has saved, like the Wi-Fi
+            cp "build/$chip/pretend-car.ino.merged.bin" "out/pretend-car-$chip.bin"
+            cp "build/$chip/pretend-car.ino.bin" "out/pretend-car-$chip-update.bin"
+          done
+          ls -l out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pretend-car
+          path: out/

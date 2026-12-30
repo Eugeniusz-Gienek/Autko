@@ -44,7 +44,7 @@ After changing the story, tap "Check again" in Autko.
 
 ## A real adapter without a car
 
-It wakes up with 12 V alone. There's no engine to talk to then, but finding it, connecting and the voltage can be tried, and with an
+It wakes up with 12 V alone. There's no engine to talk to then (for that there's the [pretend car](../pretend-car)), but finding it, connecting and the voltage can be tried, and with an
 adjustable power supply also a battery that gets weaker.
 
 Hold the adapter so that you look at its pins, the wider row on top:
