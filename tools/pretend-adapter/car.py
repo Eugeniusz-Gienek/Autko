@@ -35,6 +35,9 @@ class Car:
         self.born = _now()
         self.turned = None
         self.runs = story in ('misfire', 'overheating', 'not charging')
+        # What may happen on the way: the alternator gives up, and more codes
+        self.alternator = True
+        self.more = ()
         self.awake = story != 'ignition off'
         self.echo = self.spaces = True
         self.headers = False
@@ -85,7 +88,7 @@ class Car:
         low = self._cranking()
         if low is not None:
             return low
-        if self.story == 'not charging' and self.running():
+        if (self.story == 'not charging' or not self.alternator) and self.running():
             return 11.9
         started = self._started()
         if started is not None:
@@ -102,7 +105,7 @@ class Car:
         if pending and self.story == 'hard start':
             return ('0335',)
         return {'misfire': ('0302',), 'small thing': ('0455',), 'overheating': ('0217',), 'not charging': ('0562',),
-                'several things': ('0301', '0171', '0420', 'C100')}.get(self.story, ())
+                'several things': ('0301', '0171', '0420', 'C100')}.get(self.story, ()) + self.more
 
     def _value(self, pid):
         run, t = self.running(), _since(self.born)

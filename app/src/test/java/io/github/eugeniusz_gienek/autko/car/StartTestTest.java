@@ -1,6 +1,7 @@
 package io.github.eugeniusz_gienek.autko.car;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -49,46 +50,66 @@ public class StartTestTest {
     public void noticesTheEngineWithAnAdapterThatMeasuresTooLow() {
         double[][] steps = {{11.7, 30}, {9.6, 10}, {11.5, 5}, {12.8, 60}};
         for (boolean trusted : new boolean[] {false, true}) {
-            StartTest test = StartTest.with(trusted, 0);
+            StartTest test = StartTest.with(trusted, 0, 0);
             long millis = 0;
             for (double[] step : steps) for (int i = 0; i < step[1]; i++) test.add(millis += 100, step[0]);
             assertEquals(trusted ? StartTest.State.READY : StartTest.State.STARTED, test.state());
-            StartResult result = StartResult.of(test, 20, trusted, 0);
+            StartResult result = StartResult.of(test, 20, trusted, 0, 0);
             assertEquals(!trusted, result.about);
             assertEquals(trusted ? 0 : 1.0, result.doubt, 0.001);
         }
         // The battery alone, recovering after a try, isn't an engine
-        StartTest test = StartTest.with(false, 0);
+        StartTest test = StartTest.with(false, 0, 0);
         long millis = 0;
         for (double[] step : new double[][] {{11.7, 30}, {9.6, 10}, {11.9, 60}}) for (int i = 0; i < step[1]; i++) test.add(millis += 100, step[0]);
         assertEquals(StartTest.State.READY, test.state());
     }
 
+    /** The car says 2 V more than what arrives at the adapter. So 8.1 V were 10.1 V, and that's no weak battery. */
+    @Test
+    public void nobodyBuysABatteryBecauseOfACorrodedSocket() {
+        assertEquals(StartTest.Grade.VERY_WEAK, StartResult.of(run(10.6, 30, 7.1, 10, 10.4, 5, 12.2, 50), 20, true, 0, 0).grade);
+        for (boolean trusted : new boolean[] {false, true}) {
+            StartResult result = StartResult.of(run(10.6, 30, 8.1, 10, 10.4, 5, 12.2, 50), 20, trusted, 0, 2);
+            assertEquals(StartTest.Grade.UNSURE, result.grade);
+            assertFalse(result.weak());
+            assertTrue(result.about);
+            assertEquals(trusted ? 2 : 3, result.doubt, 0.001);
+        }
+        // This one is weak anyway
+        assertTrue(StartResult.of(run(10.6, 30, 5.1, 10, 10.4, 5, 12.2, 50), 20, true, 0, 2).weak());
+        // It's noticed that the engine runs, too
+        StartTest test = StartTest.with(true, 0, 2);
+        long millis = 0;
+        for (double[] step : new double[][] {{10.6, 30}, {8.1, 10}, {10.4, 5}, {12.2, 60}}) for (int i = 0; i < step[1]; i++) test.add(millis += 100, step[0]);
+        assertEquals(StartTest.State.STARTED, test.state());
+    }
+
     @Test
     public void startWithTheUsualAdded() {
         // An older Autko has added 0.9 V, and that's no reason for more doubt
-        assertTrue(StartResult.of(run(12.6, 30, 10.2, 10, 12.4, 5, 14.2, 50), 20, false, 0.9).probablyFine());
+        assertTrue(StartResult.of(run(12.6, 30, 10.2, 10, 12.4, 5, 14.2, 50), 20, false, 0.9, 0).probablyFine());
         // Shown with 1 V more than measured. As good as it looks, or a little weak: nobody knows
-        StartResult result = StartResult.of(run(12.6, 30, 10.2, 10, 12.4, 5, 14.2, 50), 20, false, 1.0);
+        StartResult result = StartResult.of(run(12.6, 30, 10.2, 10, 12.4, 5, 14.2, 50), 20, false, 1.0, 0);
         assertEquals(StartTest.Grade.UNSURE, result.grade);
         assertEquals(0, result.doubt, 0.001);
         assertTrue(result.about);
         assertTrue(result.probablyFine());
         assertEquals(Level.FINE, result.level());
         // Strong even without
-        assertEquals(StartTest.Grade.STRONG, StartResult.of(run(12.6, 30, 11.1, 10, 12.4, 5, 14.2, 50), 20, false, 1.0).grade);
+        assertEquals(StartTest.Grade.STRONG, StartResult.of(run(12.6, 30, 11.1, 10, 12.4, 5, 14.2, 50), 20, false, 1.0, 0).grade);
         // Weak even with
-        assertEquals(StartTest.Grade.WEAK, StartResult.of(run(12.6, 30, 9.0, 10, 12.4, 5, 14.2, 50), 20, false, 1.0).grade);
+        assertEquals(StartTest.Grade.WEAK, StartResult.of(run(12.6, 30, 9.0, 10, 12.4, 5, 14.2, 50), 20, false, 1.0, 0).grade);
     }
 
     @Test
     public void unsureWithAnAdapterThatNobodyHasCompared() {
         StartTest test = run(11.7, 30, 9.3, 20, 11.5, 5, 13.3, 50);
-        assertEquals(StartTest.Grade.WEAK, StartResult.of(test, 20, true, 0).grade);
-        StartResult result = StartResult.of(test, 20, false, 0);
+        assertEquals(StartTest.Grade.WEAK, StartResult.of(test, 20, true, 0, 0).grade);
+        StartResult result = StartResult.of(test, 20, false, 0, 0);
         assertEquals(StartTest.Grade.UNSURE, result.grade);
         assertEquals(Level.LATER, result.level());
-        assertEquals(StartTest.Grade.VERY_WEAK, StartResult.of(run(11.7, 30, 6.5, 20, 13.3, 50), 20, false, 0).grade);
+        assertEquals(StartTest.Grade.VERY_WEAK, StartResult.of(run(11.7, 30, 6.5, 20, 13.3, 50), 20, false, 0, 0).grade);
         assertEquals(1, result.tries);
         assertEquals(1.9, result.longest, 0.11);
         assertTrue(result.started);
@@ -135,7 +156,7 @@ public class StartTestTest {
         assertEquals(9.1, test.deepest(), 0.001);
         assertEquals(10.7, test.lowest(), 0.1);
         assertEquals(StartTest.Grade.STRONG, test.grade(13));
-        StartResult result = StartResult.of(test, 13, true, 0);
+        StartResult result = StartResult.of(test, 13, true, 0, 0);
         assertEquals(0.9, result.longest, 0.1);
         assertEquals(Level.FINE, result.level());
         assertTrue(result.fresh());
@@ -173,7 +194,7 @@ public class StartTestTest {
 
     @Test
     public void turnsLongBeforeItCatches() {
-        StartResult result = StartResult.of(fast(12.6, 3000, 8.5, 90, 10.6, 4000, 12.2, 500, 14.1, 6000), 10, true, 0);
+        StartResult result = StartResult.of(fast(12.6, 3000, 8.5, 90, 10.6, 4000, 12.2, 500, 14.1, 6000), 10, true, 0, 0);
         assertEquals(StartTest.Grade.STRONG, result.grade);
         assertEquals(4.1, result.longest, 0.1);
         assertTrue(result.slow());
@@ -187,7 +208,7 @@ public class StartTestTest {
         assertEquals(3, test.attempts.size());
         assertEquals(StartTest.State.STARTED, test.state());
         for (StartTest.Attempt attempt : test.attempts) assertEquals(1.2, attempt.millis / 1000.0, 0.3);
-        assertEquals(Level.SOON, StartResult.of(test, 10, true, 0).level());
+        assertEquals(Level.SOON, StartResult.of(test, 10, true, 0, 0).level());
     }
 
     @Test
@@ -197,7 +218,7 @@ public class StartTestTest {
 
     @Test
     public void givesUpInTheMiddleOfATry() {
-        StartResult result = StartResult.of(fast(12.4, 3000, 7.5, 90, 8.0, 3000), 10, true, 0);
+        StartResult result = StartResult.of(fast(12.4, 3000, 7.5, 90, 8.0, 3000), 10, true, 0, 0);
         assertEquals(StartTest.Grade.VERY_WEAK, result.grade);
         assertEquals(1, result.tries);
         assertEquals(false, result.started);

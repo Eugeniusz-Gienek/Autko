@@ -29,9 +29,9 @@ final class ResultPage extends Page {
         Level level = session.today(entry.check, entry.level);
         CarView car = Look.add(body, new CarView(at), 4);
         car.show(level, false, false, false);
-        TextView headline = Look.add(body, Look.bold(at, at.getString(Words.headline(level)), 27), 14);
+        TextView headline = Look.add(body, Look.bold(at, at.getString(Words.headline(level, entry.check)), 27), 14);
         headline.setGravity(Gravity.CENTER_HORIZONTAL);
-        TextView words = Look.add(body, Look.body(at, at.getString(Answer.text(level))), 8);
+        TextView words = Look.add(body, Look.body(at, at.getString(Answer.text(level, entry.check))), 8);
         words.setGravity(Gravity.CENTER_HORIZONTAL);
         if (level == Level.STOP) Look.add(body, Look.button(at, R.string.road, true, () -> at.open(new RoadPage(at, entry.check, findings))), 22);
         Answer.show(at, body, entry.check, findings);

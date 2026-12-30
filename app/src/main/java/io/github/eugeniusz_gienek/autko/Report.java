@@ -55,12 +55,12 @@ final class Report {
         Part car = part(c.getString(R.string.report_car));
         if (!name.isEmpty()) car.rows.add(new String[] {c.getString(R.string.report_name), name});
         car.rows.add(new String[] {c.getString(R.string.report_time), Look.when(c, check.time)});
-        car.rows.add(new String[] {c.getString(R.string.report_result), c.getString(Words.headline(level))});
+        car.rows.add(new String[] {c.getString(R.string.report_result), c.getString(Words.headline(level, check))});
         car.rows.add(new String[] {c.getString(R.string.report_vin), check.example ? example : check.vin.isEmpty() ? c.getString(R.string.report_not_told) : check.vin});
         car.rows.add(new String[] {c.getString(R.string.report_engine), c.getString(check.running ? R.string.report_running : R.string.report_off)});
         car.rows.add(new String[] {c.getString(R.string.report_lamp), c.getString(check.lamp ? R.string.yes : R.string.no)});
         car.rows.add(new String[] {c.getString(R.string.report_voltage), Double.isNaN(check.volts) ? c.getString(R.string.report_not_told)
-                : (check.trusted ? "" : "≈ ") + Look.volts(c, check.volts)});
+                : (check.trusted ? "" : "≈ ") + Look.volts(c, check.volts) + (check.lost() > 0 ? ", " + c.getString(R.string.report_lost) : "")});
 
         Part codes = part(c.getString(R.string.report_codes));
         if (check.codes.isEmpty()) codes.lines.add(c.getString(R.string.report_no_codes));

@@ -214,7 +214,7 @@ final class RoadPage extends Page {
         if (check != null && check.example) text.append(at.getString(R.string.report_example)).append("\n\n");
         text.append(at.getString(R.string.road_message));
         if (check != null) {
-            text.append('\n').append(at.getString(R.string.road_message_autko, at.getString(Words.headline(session.level(check, Judge.level(check, findings))))));
+            text.append('\n').append(at.getString(R.string.road_message_autko, at.getString(Words.headline(session.level(check, Judge.level(check, findings)), check))));
             for (Finding finding : findings) text.append("\n• ").append(Words.title(at, finding));
         }
         if (place != null) text.append("\n\n").append(at.getString(R.string.road_message_place)).append('\n').append(Where.link(place));

@@ -47,7 +47,7 @@ final class HistoryPage extends Page {
                 // A strong battery doesn't make a car healthy, so a check counts more than a starting test
                 for (Store.Entry entry : store.entries(car)) if (newest == null || newest.check == null && entry.check != null) newest = entry;
                 Level level = newest.check == null ? newest.level : session.today(newest.check, newest.level);
-                String title = newest.check == null ? title(newest) : at.getString(Words.headline(level));
+                String title = newest.check == null ? title(newest) : at.getString(Words.headline(level, newest.check));
                 Look.add(body, Look.entry(at, Look.sign(level), Look.color(level), Cars.label(at, session, car),
                         Look.when(at, newest.time) + "\n" + title, () -> at.open(new HistoryPage(at, car))), body.getChildCount() == 1 ? 16 : 10);
             }
@@ -69,7 +69,7 @@ final class HistoryPage extends Page {
     }
 
     private String title(Store.Entry entry) {
-        return at.getString(entry.start != null ? Words.start(entry.start).title : Words.headline(entry.level));
+        return at.getString(entry.start != null ? Words.start(entry.start).title : Words.headline(entry.level, entry.check));
     }
 
     private void one(String car) {
@@ -96,7 +96,7 @@ final class HistoryPage extends Page {
             } else {
                 title = title(entry);
                 below.append(at.getString(entry.check.running ? R.string.history_running : R.string.history_off,
-                        Double.isNaN(entry.check.volts) ? "–" : (entry.check.trusted ? "" : "≈ ") + Look.volts(at, entry.check.volts)));
+                        Answer.volts(at, entry.check)));
                 Set<String> codes = new LinkedHashSet<>();
                 for (Code code : entry.check.codes) codes.add(code.name);
                 if (!codes.isEmpty()) below.append("\n").append(String.join(", ", codes));

@@ -40,6 +40,20 @@ public class DrivesTest {
         }
     }
 
+    /** From one day to the next less arrives at the adapter, and the alternator does its job all the same. */
+    @Test
+    public void chargingIsWhatTheCarSays() {
+        Drives drives = new Drives(folder);
+        List<Value> columns = Arrays.asList(Value.RPM, Value.VOLTAGE);
+        for (int s = 0; s <= 600; s += 5) drives.add("A", false, BEGIN + s * 1000L, columns, new double[] {12.1, 800, 14.1});
+        drives.end();
+        Drive drive = drives.of("A").get(0);
+        assertEquals(14.1, drive.charging, 0.001);
+        assertEquals(14.1, drive.least, 0.001);
+        // The table says what was measured
+        assertEquals(12.1, new Drives(folder).sheet(drive).volts()[50], 0.001);
+    }
+
     @Test
     public void sumsUpADrive() {
         Drives drives = new Drives(folder);

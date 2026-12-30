@@ -25,8 +25,8 @@ public final class StartResult {
     /** By how much it may have been more, then. */
     public double doubt;
 
-    /** The same two as in Battery.of */
-    public static StartResult of(StartTest test, double celsius, boolean trusted, double assumed) {
+    /** The same as in StartTest.with */
+    public static StartResult of(StartTest test, double celsius, boolean trusted, double assumed, double lost) {
         test.end();
         StartResult result = new StartResult();
         result.time = System.currentTimeMillis();
@@ -39,9 +39,10 @@ public final class StartResult {
         for (StartTest.Attempt attempt : test.attempts) result.longest = Math.max(result.longest, attempt.millis / 1000.0);
         result.started = test.state() == StartTest.State.STARTED;
         result.grade = test.grade(celsius);
-        if (trusted) return result;
+        if (trusted && lost == 0) return result;
+        if (trusted) assumed = 0;
         result.about = true;
-        result.doubt = Correction.doubt(assumed);
+        result.doubt = (trusted ? 0 : Correction.doubt(assumed)) + lost;
         // Bad if the adapter is right, but fine if it's wrong as usual? Then nobody knows
         StartTest.Grade best = StartTest.grade(result.lowest + result.doubt, celsius);
         if (weak(best)) result.grade = best;

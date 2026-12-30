@@ -13,6 +13,7 @@ import android.os.HandlerThread;
 import android.os.Looper;
 import android.os.SystemClock;
 
+import io.github.eugeniusz_gienek.autko.car.Battery;
 import io.github.eugeniusz_gienek.autko.car.Brands;
 import io.github.eugeniusz_gienek.autko.car.Check;
 import io.github.eugeniusz_gienek.autko.car.Code;
@@ -26,6 +27,7 @@ import io.github.eugeniusz_gienek.autko.car.Judge;
 import io.github.eugeniusz_gienek.autko.car.Level;
 import io.github.eugeniusz_gienek.autko.car.Link;
 import io.github.eugeniusz_gienek.autko.car.Log;
+import io.github.eugeniusz_gienek.autko.car.Lookout;
 import io.github.eugeniusz_gienek.autko.car.Pick;
 import io.github.eugeniusz_gienek.autko.car.PretendCar;
 import io.github.eugeniusz_gienek.autko.car.PretendPast;
@@ -139,12 +141,21 @@ final class Session {
     static long patience = 15 * 60000;
     /** How long it tries to find back to an adapter. Longer than any traffic light, and than starting an engine. */
     static long comingBack = 150000;
-    /** When somebody has looked at Autko, when the engine ran, and when the car's codes were read. */
-    private volatile long seen, ran, looked;
+    /** When somebody has looked at Autko, and when the engine ran. */
+    private volatile long seen, ran;
+    /** When the car has said something the last time, for people. */
+    volatile long heard;
+    /** Goes up with every answer that isn't the same as before. The numbers in it change all the time, and that doesn't count. */
+    volatile int answer;
+    private String answered = "";
+    private final Lookout lookout = new Lookout();
+    /** The drive is over and the car's computers are asleep. */
+    private boolean asleep;
     /** The engine runs right now, as far as anybody knows. */
     volatile boolean driving;
     /** What the last seconds were like, for the notification. */
     volatile double coolant = Double.NaN;
+    private volatile double carVolts = Double.NaN;
     private int hot, rows;
     /** "The adapter is still in the car" is on the screen already. */
     private volatile boolean reminded;
@@ -533,12 +544,12 @@ final class Session {
                 if (mine != round) return;
                 compare(done);
                 sensible(done);
-                findings = Judge.findings(done, codes());
                 volts = done.volts;
-                check = done;
+                carVolts = done.value(Value.VOLTAGE);
+                show(done, Judge.findings(done, codes()));
                 store.add(done, findings, pretending());
                 store.visits(address, done.vin);
-                looked = SystemClock.elapsedRealtime();
+                asleep = false;
                 driving = done.running;
                 set(Phase.DONE);
                 return;
@@ -659,7 +670,7 @@ final class Session {
 
             @Override
             public StartTest test() {
-                return StartTest.with(trusted || pretending(), assumed);
+                return startTest(trusted || pretending());
             }
 
             @Override
@@ -669,7 +680,8 @@ final class Session {
                 if (SystemClock.elapsedRealtime() - told < 1000) return;
                 told = SystemClock.elapsedRealtime();
                 drives.endIfOver(System.currentTimeMillis());
-                if (phase == Phase.NO_IGNITION) tell();
+                if (asleep && phase == Phase.DONE) sleeps();
+                tell();
                 StayService.news(context, Session.this);
             }
 
@@ -691,7 +703,22 @@ final class Session {
             }
 
             @Override
+            public void stands() throws IOException {
+                Check known = check;
+                if (pretending() || known == null) return;
+                asleep = false;
+                heard = System.currentTimeMillis();
+                if (due(known, Double.NaN, false)) lookAgain();
+                tell();
+            }
+
+            @Override
             public void asleep() {
+                if (!pretending() && check != null) {
+                    asleep = true;
+                    lookout.soon();
+                    sleeps();
+                }
                 // Now, because in a minute the phone may be too far away to know anything
                 remind();
             }
@@ -702,7 +729,7 @@ final class Session {
     private void startedItself(StartTest test) throws IOException {
         long now = System.currentTimeMillis();
         ran = SystemClock.elapsedRealtime();
-        looked = 0;
+        lookout.soon();
         // At every red light a newer car does that by itself
         if (drives.goingOn(now)) return;
         Check known = check;
@@ -718,7 +745,7 @@ final class Session {
         } catch (Elm.Silent e) {
             // Then as if it was warm
         }
-        StartResult result = StartResult.of(test, celsius, trusted || pretending(), assumed);
+        StartResult result = startResult(test, celsius);
         // If it was asleep until now, it's most likely the car from the last time
         result.vin = known != null ? known.vin : address == null ? "" : store.visits(address);
         log.note("started by itself: " + result.grade + ", tries " + result.tries + ", lowest " + Math.round(result.lowest * 100) / 100.0);
@@ -728,6 +755,8 @@ final class Session {
         // The good ones would only fill the list. Once a week one of them is enough
         StartResult last = store.lastStart(result.vin);
         if (result.level() != Level.FINE || last == null || result.time - last.time > 7 * 24 * 3600 * 1000L) store.add(result, false);
+        // It belongs to the answer
+        answer++;
         tell();
     }
 
@@ -746,45 +775,116 @@ final class Session {
         volts = row[0];
         int at = columns.indexOf(Value.COOLANT);
         coolant = at < 0 ? Double.NaN : row[at + 1];
+        at = columns.indexOf(Value.VOLTAGE);
+        carVolts = at < 0 ? Double.NaN : row[at + 1];
+        heard = System.currentTimeMillis();
+        asleep = false;
+        tell();
         Check known = check;
         if (pretending() || known == null) return;
         if (store.remembers()) drives.add(known.vin, !trusted, System.currentTimeMillis(), columns, row);
         StayService.news(context, this);
         // Once could be a disturbance, three times in a row is no chance
         hot = coolant >= Judge.TOO_HOT ? hot + 1 : 0;
-        if (hot == 3) {
-            lookAgain();
-            if (listener == null) StayService.tooHot(context);
-        }
-        // The engine has just been started, or it has been a while: is there anything new?
-        if (rows >= 4 && (!known.running || looked == 0 || now - looked > 30 * 60000)) lookAgain();
+        if (hot == 3) lookAgain();
+        // The engine has just been started, something is different, or it has been a while
+        if (rows >= 4 && due(known, carVolts, true)) lookAgain();
     }
 
-    /** The same as look(), but nobody notices anything. */
+    private boolean due(Check known, double car, boolean running) throws IOException {
+        long now = SystemClock.elapsedRealtime();
+        if (lookout.due(now, known, volts, car, running)) return true;
+        if (!lookout.codes(now)) return false;
+        String memory = Check.memory(elm);
+        return memory != null && !memory.equals(known.memory);
+    }
+
+    /** Only the battery is left to look at, and it isn't being charged any more. */
+    private void sleeps() {
+        Check known = check;
+        if (known == null || Double.isNaN(volts)) return;
+        heard = System.currentTimeMillis();
+        // What was written down there is about the running engine
+        carVolts = Double.NaN;
+        if (lookout.due(SystemClock.elapsedRealtime(), known, volts, Double.NaN, false)) news(known.resting(volts));
+    }
+
+    /** The same as look(), but the answer stays on the screen and only changes if there's another one. */
     private void lookAgain() throws IOException {
-        looked = SystemClock.elapsedRealtime();
+        lookout.looked(SystemClock.elapsedRealtime());
         Check done;
         try {
             done = Check.of(elm, begun(step -> { }), step -> { });
         } catch (Elm.Silent e) {
             return;
         }
-        if (!done.running) return;
         compare(done);
         sensible(done);
+        volts = done.volts;
+        store.visits(address, done.vin);
+        news(done);
+    }
+
+    /** Nobody has asked for it, but that's how the car is now. */
+    private void news(Check done) {
         List<Finding> found = Judge.findings(done, codes());
         // The list of checks is for people, so only what's new gets into it
         Store.Entry last = store.last(done.vin);
         if (last == null || !same(last.check, done) || last.level != Judge.level(done, found) || done.time - last.time > 7 * 24 * 3600 * 1000L) store.add(done, found, false);
-        store.visits(address, done.vin);
+        Check before = check;
+        List<Finding> known = findings;
+        show(done, found);
+        warn(before, known);
+        tell();
+        StayService.news(context, this);
+    }
+
+    private void show(Check done, List<Finding> found) {
         findings = found;
         check = done;
-        tell();
+        heard = done.time;
+        lookout.looked(SystemClock.elapsedRealtime());
+        StringBuilder says = new StringBuilder(done.vin + done.battery() + (done.lost() > 0) + done.trusted + done.lamp + Judge.forgetful(done));
+        for (Finding finding : found) says.append(finding.trouble).append(finding.level).append(finding.cylinder).append(finding.codes.size());
+        if (says.toString().equals(answered)) return;
+        answered = says.toString();
+        answer++;
+    }
+
+    /** What can't wait until somebody looks at Autko the next time. Each of them once. */
+    private void warn(Check before, List<Finding> known) {
+        if (listener != null) return;
+        Finding worst = null;
+        for (Finding finding : findings) {
+            boolean old = finding.level.compareTo(Level.SOON) < 0;
+            for (Finding each : known) old |= each.trouble == finding.trouble && each.level.compareTo(finding.level) >= 0;
+            if (!old && (worst == null || finding.level.compareTo(worst.level) > 0)) worst = finding;
+        }
+        Battery battery = check.battery();
+        Context words = Reminder.words(context);
+        if (worst != null) {
+            StayService.warn(context, worst.level, Words.title(words, worst), words.getString(Words.meaning(worst.trouble)));
+        } else if (battery.level.compareTo(Level.SOON) >= 0 && (before == null || before.battery() != battery)) {
+            StayService.warn(context, battery.level, words.getString(Words.title(battery)), words.getString(Words.text(battery)));
+        }
+    }
+
+    /** How bad it is right now, for the notification. */
+    Level level() {
+        Check known = check;
+        return known == null ? Level.FINE : Judge.level(known, findings);
+    }
+
+    /** The battery's volts at this moment, or those of the check if nobody measures any more. */
+    double now(Check shown) {
+        if (!connected() || pretending() || Double.isNaN(volts)) return shown.best();
+        return driving ? Correction.best(volts, carVolts, true) : volts + shown.lost();
     }
 
     /** Somebody has asked for a starting test. It belongs to the drive that comes. */
     void tested(StartResult result) {
         start = result;
+        answer++;
         store.add(result, pretending());
         if (!pretending() && result.started && store.remembers()) drives.started(result);
     }
@@ -820,6 +920,20 @@ final class Session {
         if (!newest(check)) return level;
         Level trends = Trend.level(trends(check));
         return trends.compareTo(level) > 0 ? trends : level;
+    }
+
+    /** One that knows how far this adapter can be trusted. */
+    StartTest startTest(boolean trusted) {
+        return StartTest.with(trusted, assumed, lost());
+    }
+
+    StartResult startResult(StartTest test, double celsius) {
+        return StartResult.of(test, celsius, trusted || pretending(), assumed, lost());
+    }
+
+    private double lost() {
+        Check last = check;
+        return last == null ? 0 : last.lost();
     }
 
     /** The car's computer measures the voltage, too. If the adapter is always too low, that comes out here. */

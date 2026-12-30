@@ -38,6 +38,9 @@ public final class Watch {
         /** The engine doesn't run any more. */
         void stopped();
 
+        /** The engine is off, the car is awake and nobody does anything: a good moment to ask it something. */
+        void stands() throws IOException;
+
         /** The ignition is off, too: the car doesn't answer any more. */
         void asleep();
     }
@@ -56,6 +59,10 @@ public final class Watch {
     private final Deque<double[]> before = new ArrayDeque<>();
     private StartTest test;
     private long begun;
+    /** The newest volts, and those from just before the car said that its engine is off. */
+    private double newest = Double.NaN, off = Double.NaN;
+    /** Nothing has happened while it was looking at the battery. */
+    private boolean calm;
 
     /** @param has what this car tells, see Check.supported. Empty if it hasn't said anything yet */
     public Watch(Elm elm, Collection<Value> has, Where where) {
@@ -73,6 +80,7 @@ public final class Watch {
             for (running = false; !running && !where.over(); ) {
                 quiet(awake ? 10000 : 120000);
                 if (where.over()) return;
+                double level = newest;
                 try {
                     double rpm = Check.one(elm, Value.RPM, has);
                     awake = !Double.isNaN(rpm);
@@ -80,6 +88,8 @@ public final class Watch {
                 } catch (Elm.Silent e) {
                     awake = false;
                 }
+                if (!running) off = level;
+                if (!running && awake && calm) where.stands();
                 if (!awake && drove) {
                     drove = false;
                     where.asleep();
@@ -142,12 +152,16 @@ public final class Watch {
         long start = where.now(), changed = start, ended = 0;
         double level = Double.NaN;
         boolean moved = false;
+        calm = false;
         while (!where.over()) {
             long now = where.now();
             double volts = elm.volts();
             if (!Double.isNaN(volts)) {
                 where.volts(volts);
+                newest = volts;
                 look(now, volts);
+                // It looks like a running engine, but the car has just said that it isn't one. No reason to ask again and again
+                if (test.alreadyRunning() && Math.abs(test.rest() - off) < 0.3) test.standing();
                 boolean cranking = test.state() == StartTest.State.CRANKING;
                 if (cranking) ended = now;
                 if (test.state() == StartTest.State.STARTED) {
@@ -173,7 +187,10 @@ public final class Watch {
                 // Most people turn the key right through to the starter, and that's the moment that counts
                 if (moved && now - changed > 2500) return;
             }
-            if (now - start > most) return;
+            if (now - start > most) {
+                calm = !moved;
+                return;
+            }
             where.sleep(50);
         }
     }

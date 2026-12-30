@@ -75,17 +75,23 @@ public final class StartTest {
         this.doubt = doubt;
     }
 
-    /** The same two as in Battery.of */
-    public static StartTest with(boolean trusted, double assumed) {
-        return new StartTest(trusted ? 0 : Correction.doubt(assumed));
+    /** The first two are the same as in Battery.of, and the last one is from Check.lost */
+    public static StartTest with(boolean trusted, double assumed, double lost) {
+        return new StartTest((trusted ? 0 : Correction.doubt(assumed)) + lost);
     }
 
     public State state() {
         return state;
     }
 
+    /** So much voltage usually comes from the alternator. */
     public boolean alreadyRunning() {
         return running;
+    }
+
+    /** The car says that its engine is off. Then it's a battery just after a drive or at a charger, or an adapter that measures too high. */
+    public void standing() {
+        running = false;
     }
 
     public double rest() {

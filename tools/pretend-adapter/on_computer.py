@@ -5,7 +5,8 @@
     on_computer.py android-netsim [story]
 
 Lines on the standard input control it: the name of a story, "key" to turn the key, "error -0.9" for an adapter that measures
-that much wrong, "name IOS-Vlink" for another name, "unplug" and "plug".
+that much wrong, "name IOS-Vlink" for another name, "unplug" and "plug", "alternator off" and "alternator on", "code 0455" for one
+more code and "code" for none.
 """
 import asyncio
 import sys
@@ -76,6 +77,10 @@ async def main():
                 car.tell(line)
             elif line == 'key':
                 car.key()
+            elif line.startswith('alternator'):
+                car.alternator = line.endswith('on')
+            elif line.startswith('code'):
+                car.more = tuple(line.split()[1:])
             elif line.startswith('error '):
                 car.error = float(line[6:])
             elif line.startswith('name '):

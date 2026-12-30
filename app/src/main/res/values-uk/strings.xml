@@ -86,6 +86,8 @@
     <string name="level_later_text">Можна їздити далі. Згадайте про це на наступному техобслуговуванні.</string>
     <string name="level_soon">Варто невдовзі перевірити</string>
     <string name="level_soon_text">Без паніки. Нехай майстерня огляне авто найближчими днями, а доти їдьте спокійно.</string>
+    <string name="level_today">Перевірте це ще сьогодні</string>
+    <string name="level_today_text">Без паніки, але їдьте одразу в майстерню. Не вимикайте двигун, доки не доїдете, бо він може більше не завестися.</string>
     <string name="level_stop">Не їдьте далі</string>
     <string name="level_stop_text">Зупиніться в безпечному місці й вимкніть двигун. Без паніки, далі його повезе евакуатор.</string>
     <string name="urgency_later">Без поспіху. Досить на наступному техобслуговуванні.</string>
@@ -313,6 +315,8 @@
     <string name="warning_channel">Попередження під час їзди</string>
     <string name="now_runs">Двигун працює</string>
     <string name="now_off">Двигун вимкнений</string>
+    <string name="heard">Остання перевірка: %1$s. Autko саме перевіряє далі.</string>
+    <string name="heard_last">Остання перевірка: %1$s. Адаптер більше не під\'єднаний, тож зараз може бути інакше.</string>
     <string name="stay_card">Їдете?</string>
     <string name="stay_card_text">Залиште адаптер у роз\'ємі. Autko працює далі саме, навіть коли ви користуєтеся іншими програмами чи екран вимкнений, і запам\'ятовує, як почувається авто.</string>
     <string name="over">Зміни з часом</string>
@@ -415,6 +419,8 @@
     <string name="battery_probably">Схоже, акумулятор у порядку</string>
     <string name="battery_probably_text">Такі адаптери зазвичай показують на %1$s менше, тож Autko це додало. Коли авто прокинеться, воно часто може це підтвердити.</string>
     <string name="battery_probably_awake">Такі адаптери зазвичай показують на %1$s менше, тож Autko це додало. Це авто не повідомляє власного значення, але підтвердити може мультиметр або майстерня.</string>
+    <string name="battery_lost">Стільки вимірює саме авто. До адаптера доходить лише %1$s: він погано контактує або неправильно вимірює. Вийміть його і вставте назад, добре притиснувши. Якщо це не допоможе, згадайте про це на наступному техобслуговуванні.</string>
+    <string name="report_lost">менше, ніж вимірює саме авто</string>
     <string name="have_multimeter">У мене є мультиметр</string>
     <string name="adjust_state_assumed">Припущено для таких адаптерів: %1$s. Autko саме це виправить, якщо авто скаже інше.</string>
     <string name="adjust">Підправити напругу</string>

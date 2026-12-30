@@ -19,7 +19,8 @@ final class Answer {
     private Answer() {
     }
 
-    static int text(Level level) {
+    static int text(Level level, Check check) {
+        if (Words.today(level, check)) return R.string.level_today_text;
         switch (level) {
             case FINE: return R.string.level_fine_text;
             case LATER: return R.string.level_later_text;
@@ -28,7 +29,8 @@ final class Answer {
         }
     }
 
-    static void show(MainActivity at, LinearLayout into, Check check, List<Finding> findings) {
+    /** @return the battery's volts, see battery */
+    static TextView show(MainActivity at, LinearLayout into, Check check, List<Finding> findings) {
         for (Finding finding : findings) {
             Look.add(into, Look.entry(at, Look.sign(finding.level), Look.color(finding.level), Words.title(at, finding),
                     at.getString(R.string.tap_for_more), () -> at.open(new FindingPage(at, check, finding, findings))), into.getChildCount() == 0 ? 22 : 12);
@@ -45,16 +47,20 @@ final class Answer {
                         at.getString(R.string.over) + "\n" + at.getString(R.string.tap_for_more), () -> at.open(new OverPage(at, check))), into.getChildCount() == 0 ? 22 : 12);
             }
         }
-        battery(at, into, check, false);
+        TextView volts = battery(at, into, check, false);
         if (Judge.forgetful(check)) {
             LinearLayout card = Look.add(into, Look.card(at), 12);
             Look.add(card, Look.bold(at, at.getString(R.string.forgetful), 18), 0);
             Look.add(card, Look.quiet(at, at.getString(R.string.forgetful_text)), 4);
         }
+        return volts;
     }
 
-    /** @param asleep the car hasn't said anything yet, there's only the adapter */
-    static void battery(MainActivity at, LinearLayout into, Check check, boolean asleep) {
+    /**
+     * @param asleep the car hasn't said anything yet, there's only the adapter
+     * @return the volts, for somebody who knows newer ones later
+     */
+    static TextView battery(MainActivity at, LinearLayout into, Check check, boolean asleep) {
         Battery battery = check.battery();
         boolean unsure = battery == Battery.UNSURE, assumed = unsure && check.assumed != 0;
         LinearLayout card = Look.add(into, Look.card(at), into.getChildCount() == 0 ? 22 : 12);
@@ -63,7 +69,7 @@ final class Answer {
         LinearLayout.LayoutParams wide = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
         wide.setMarginStart(Look.dp(at, 16));
         top.addView(Look.bold(at, at.getString(assumed ? R.string.battery_probably : Words.title(battery)), 18), wide);
-        TextView number = Look.bold(at, Double.isNaN(check.volts) ? "–" : (check.trusted ? "" : "≈ ") + Look.volts(at, check.volts), 20);
+        TextView number = Look.bold(at, volts(at, check), 20);
         LinearLayout.LayoutParams beside = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         beside.setMarginStart(Look.dp(at, 10));
         top.addView(number, beside);
@@ -71,11 +77,22 @@ final class Answer {
         String text = assumed ? at.getString(asleep ? R.string.battery_probably_text : R.string.battery_probably_awake, Look.volts(at, check.assumed))
                 : unsure && !asleep ? at.getString(R.string.battery_unsure_awake) : at.getString(Words.text(battery));
         Look.add(card, Look.quiet(at, text), 8);
+        if (check.lost() > 0) Look.add(card, Look.quiet(at, at.getString(R.string.battery_lost, Look.volts(at, check.volts))), 8);
         // Only as long as it's this adapter
         Session session = Session.get(at);
         if (unsure && session.connected() && !session.pretending() && (asleep || check == session.check)) {
             Look.add(card, Look.button(at, R.string.have_multimeter, false, () -> at.open(new VoltagePage(at))), 14);
         }
+        return number;
+    }
+
+    /** What the battery has, and whether that's sure. */
+    static String volts(MainActivity at, Check check) {
+        return volts(at, check, check.best());
+    }
+
+    static String volts(MainActivity at, Check check, double now) {
+        return Double.isNaN(check.volts) ? "–" : (check.trusted || check.lost() > 0 ? "" : "≈ ") + Look.volts(at, now);
     }
 
     static void limits(MainActivity at, LinearLayout into) {

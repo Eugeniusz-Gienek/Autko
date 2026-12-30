@@ -86,6 +86,8 @@
     <string name="level_later_text">Możesz normalnie jeździć. Wspomnij o tym przy następnym przeglądzie.</string>
     <string name="level_soon">Warto to wkrótce sprawdzić</string>
     <string name="level_soon_text">Bez paniki. Niech warsztat zajrzy do auta w najbliższych dniach, a do tego czasu jedź spokojnie.</string>
+    <string name="level_today">Sprawdź to jeszcze dziś</string>
+    <string name="level_today_text">Bez paniki, ale jedź prosto do warsztatu. Nie wyłączaj silnika, zanim dojedziesz, bo może już nie odpalić.</string>
     <string name="level_stop">Nie jedź dalej</string>
     <string name="level_stop_text">Zatrzymaj się w bezpiecznym miejscu i wyłącz silnik. Bez paniki, dalej zawiezie je laweta.</string>
     <string name="urgency_later">Bez pośpiechu. Wystarczy przy następnym przeglądzie.</string>
@@ -313,6 +315,8 @@
     <string name="warning_channel">Ostrzeżenia podczas jazdy</string>
     <string name="now_runs">Silnik pracuje</string>
     <string name="now_off">Silnik wyłączony</string>
+    <string name="heard">Ostatnie sprawdzenie: %1$s. Autko samo sprawdza dalej.</string>
+    <string name="heard_last">Ostatnie sprawdzenie: %1$s. Adapter nie jest już połączony, więc teraz może być inaczej.</string>
     <string name="stay_card">Jedziesz?</string>
     <string name="stay_card_text">Zostaw adapter w gnieździe. Autko działa dalej samo, także gdy używasz innych aplikacji lub ekran jest wyłączony, i zapamiętuje, jak ma się auto.</string>
     <string name="over">Z biegiem czasu</string>
@@ -415,6 +419,8 @@
     <string name="battery_probably">Akumulator jest raczej w porządku</string>
     <string name="battery_probably_text">Takie adaptery zwykle mierzą o %1$s za mało, więc Autko to doliczyło. Gdy auto się obudzi, często samo może to potwierdzić.</string>
     <string name="battery_probably_awake">Takie adaptery zwykle mierzą o %1$s za mało, więc Autko to doliczyło. To auto nie podaje własnej wartości, ale potwierdzi to miernik albo warsztat.</string>
+    <string name="battery_lost">Tyle mierzy samo auto. Do adaptera dociera tylko %1$s: adapter słabo styka albo źle mierzy. Wyjmij go i włóż z powrotem, mocno dociskając. Jeśli to nie pomoże, wspomnij o tym przy następnym przeglądzie.</string>
+    <string name="report_lost">mniej, niż mierzy samo auto</string>
     <string name="have_multimeter">Mam miernik</string>
     <string name="adjust_state_assumed">Przyjęte dla takich adapterów: %1$s. Autko samo to poprawi, jeśli auto poda co innego.</string>
     <string name="adjust">Skoryguj napięcie</string>

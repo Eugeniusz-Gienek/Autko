@@ -78,6 +78,84 @@ public class CheckTest {
         assertEquals(Battery.LOW, check(car).battery());
     }
 
+    /** An old ELM327 said 13.5 V with 12.5 V. An empty battery mustn't look like a full one because of that. */
+    @Test
+    public void adapterThatMeasuresTooHigh() throws Exception {
+        for (double error : new double[] {0.8, 1.0, 1.5}) {
+            PretendCar car = new PretendCar(PretendCar.Story.HEALTHY, 0);
+            car.error = error;
+            Check check = check(car);
+            assertTrue(check.trusted);
+            assertEquals("error " + error, 12.5, check.volts, 0.16);
+            assertEquals("error " + error, Battery.FULL, check.battery());
+            car = new PretendCar(PretendCar.Story.WEAK_BATTERY, 0);
+            car.error = error;
+            assertEquals("error " + error, Battery.LOW, check(car).battery());
+        }
+        assertEquals(-1.0, Correction.learned(12.5 - 13.5), 0.001);
+        // In every car the computer gets a bit less than the socket, and that's not the adapter's fault
+        for (double less : new double[] {-0.1, -0.3, -0.5}) assertEquals(0, Correction.learned(less), 0);
+        assertTrue(Double.isNaN(Correction.learned(-2)));
+    }
+
+    /** A corroded pin in the socket: the adapter gets much less than there is, and too much less to be only the adapter's fault. */
+    @Test
+    public void believesTheCarIfTheSocketGetsLess() throws Exception {
+        PretendCar car = new PretendCar(PretendCar.Story.MISFIRE, 0);
+        car.error = -2.5;
+        Check check = check(car);
+        assertFalse(check.trusted);
+        assertEquals(11.7, check.volts, 0.21);
+        assertEquals(Battery.CHARGING, check.battery());
+        assertEquals(14.1, check.best(), 0.21);
+        assertEquals(2.4, check.lost(), 0.21);
+        car = new PretendCar(PretendCar.Story.HEALTHY, 0);
+        car.error = -2.5;
+        assertEquals(Battery.FULL, check(car).battery());
+        assertEquals(Level.FINE, Judge.level(check(car), Judge.findings(check(car), codes())));
+        // What's really wrong is still wrong
+        car = new PretendCar(PretendCar.Story.WEAK_BATTERY, 0);
+        car.error = -2.5;
+        assertEquals(Battery.LOW, check(car).battery());
+        car = new PretendCar(PretendCar.Story.NOT_CHARGING, 0);
+        car.error = -2.5;
+        assertEquals(Battery.NOT_CHARGING, check(car).battery());
+        // Somebody has set the adapter with a multimeter, and it's the wire to the socket
+        check = with(12.0, 14.0, true, true);
+        assertEquals(Battery.CHARGING, check.battery());
+        assertEquals(14.0, check.best(), 0);
+    }
+
+    @Test
+    public void believesTheAdapterOtherwise() {
+        // Everyday differences, and a car that says less, because its computer is further away from the battery
+        for (double says : new double[] {13.6, 14.0, 14.5}) assertEquals(0, with(14.1, says, true, true).lost(), 0);
+        assertEquals(Battery.NOT_CHARGING, with(12.0, 12.1, true, true).battery());
+        assertEquals(Battery.EMPTY, with(11.2, 0, false, true).battery());
+        // Nonsense: nothing charges a battery that high, and none has that at rest
+        assertEquals(Battery.NOT_CHARGING, with(12.0, 65.5, true, true).battery());
+        assertEquals(Battery.NOT_CHARGING, with(12.0, 17.0, true, true).battery());
+        assertEquals(Battery.EMPTY, with(11.2, 14.0, false, true).battery());
+        assertEquals(Battery.TOO_MUCH, with(15.9, 14.0, true, true).battery());
+        // The car doesn't say
+        Check check = with(12.0, 0, true, true);
+        check.values.clear();
+        assertEquals(Battery.NOT_CHARGING, check.battery());
+        assertEquals(0, check.lost(), 0);
+        // And an adapter that can't measure at all is still one
+        assertEquals(Battery.UNKNOWN, with(Double.NaN, 14.0, true, true).battery());
+        assertEquals(0, with(Double.NaN, 14.0, true, true).lost(), 0);
+    }
+
+    private static Check with(double volts, double says, boolean running, boolean trusted) {
+        Check check = new Check();
+        check.volts = volts;
+        check.running = running;
+        check.trusted = trusted;
+        check.values.put(Value.VOLTAGE, says);
+        return check;
+    }
+
     @Test
     public void noFalseAlarmBeforeItHasBeenCompared() {
         assertEquals(Battery.UNSURE, Battery.of(11.7, false, false, 0));

@@ -3,6 +3,7 @@ package io.github.eugeniusz_gienek.autko;
 import android.content.Context;
 
 import io.github.eugeniusz_gienek.autko.car.Battery;
+import io.github.eugeniusz_gienek.autko.car.Check;
 import io.github.eugeniusz_gienek.autko.car.Code;
 import io.github.eugeniusz_gienek.autko.car.Finding;
 import io.github.eugeniusz_gienek.autko.car.Level;
@@ -31,6 +32,15 @@ final class Words extends TroubleWords {
             case SOON: return R.string.urgency_soon;
             default: return R.string.urgency_stop;
         }
+    }
+
+    /** Without an alternator there's an hour of driving left at best, so "soon" would be too late. */
+    static boolean today(Level level, Check check) {
+        return level == Level.SOON && check != null && check.battery() == Battery.NOT_CHARGING;
+    }
+
+    static int headline(Level level, Check check) {
+        return today(level, check) ? R.string.level_today : headline(level);
     }
 
     static int headline(Level level) {
