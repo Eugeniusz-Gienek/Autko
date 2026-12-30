@@ -9,9 +9,16 @@ What stays on your phone, in the app's own storage:
 - earlier checks with everything that the car said, the vehicle number (VIN) included, and the numbers of starting tests. You can
   delete them in "Earlier checks"
 - what Autko and the adapter said to each other the last eight times, for the connection log. It only goes where you send it
+- how the car was doing on every drive that Autko was connected for: date and time, voltage, revs, speed, temperatures and fuel values every few
+  seconds. Where you were isn't in there, Autko doesn't know it. You can switch it off or send a drive as a table in "For experts" → "Over
+  time", and delete all of it in "Earlier checks"
+- which adapter belongs to which car
 - the names that you give your cars
 - how much the adapter's voltmeter is wrong
 - the languages you chose, and the number of your roadside assistance if you saved it
+
+As long as Autko is connected to an adapter it also works while you use other apps, with a notification that has a "Stop" button. It ends by itself
+when the engine has been off for a quarter of an hour, or when the adapter is out of reach.
 
 None of it goes into Android's cloud backup. Uninstalling Autko removes it.
 

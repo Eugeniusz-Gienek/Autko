@@ -27,11 +27,13 @@ final class ChoosePage extends Page {
 
     @Override
     void shown() {
-        // To see something it has to search
-        if (session.phase == Session.Phase.DONE || session.phase == Session.Phase.NO_IGNITION || session.pretending()) {
-            session.pretend(null);
-        }
+        session.choosing(true);
         changed();
+    }
+
+    @Override
+    void hidden() {
+        session.choosing(false);
     }
 
     @Override
@@ -45,7 +47,7 @@ final class ChoosePage extends Page {
         list.removeAllViews();
         for (Finder.Near near : session.nearby) {
             Look.add(list, Look.entry(at, near.likely ? R.drawable.ic_plug : R.drawable.ic_bluetooth, near.likely ? R.color.accent : R.color.quiet,
-                    near.name, strength(at, near), () -> {
+                    name(at, session, near), below(at, session, near), () -> {
                         session.choose(near);
                         at.home();
                     }), 12);
@@ -53,7 +55,23 @@ final class ChoosePage extends Page {
         if (session.nearby.isEmpty()) Look.add(list, Look.quiet(at, at.getString(R.string.choose_nothing)), 16);
     }
 
-    static String strength(Context c, Finder.Near near) {
+    /** The car says more than the adapter: two of them may have the same name. */
+    static String name(Context c, Session session, Finder.Near near) {
+        String vin = session.store().visits(near.device.getAddress());
+        return vin.isEmpty() ? near.name : Cars.label(c, session, vin);
+    }
+
+    static String below(Context c, Session session, Finder.Near near) {
+        String address = near.device.getAddress();
+        boolean twice = false;
+        for (Finder.Near other : session.nearby) twice |= other.name.equals(near.name) && !other.device.getAddress().equals(address);
+        String name = session.store().visits(address).isEmpty() ? "" : near.name;
+        // The end of the address is on some of them, and at least it's always the same
+        if (twice) name = (name.isEmpty() ? "" : name + " ") + "…" + address.substring(Math.max(0, address.length() - 5));
+        return (name.isEmpty() ? "" : name + "\n") + strength(c, near);
+    }
+
+    private static String strength(Context c, Finder.Near near) {
         if (near.classic) return c.getString(R.string.near_paired);
         return c.getString(near.strength > -65 ? R.string.near_close : near.strength > -82 ? R.string.near_some : R.string.near_far);
     }

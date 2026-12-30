@@ -10,6 +10,7 @@ import io.github.eugeniusz_gienek.autko.car.Finding;
 import io.github.eugeniusz_gienek.autko.car.Judge;
 import io.github.eugeniusz_gienek.autko.car.Level;
 import io.github.eugeniusz_gienek.autko.car.StartResult;
+import io.github.eugeniusz_gienek.autko.car.Trend;
 
 import java.util.List;
 
@@ -36,6 +37,13 @@ final class Answer {
         if (test != null && test.level() != Level.FINE) {
             Look.add(into, Look.entry(at, Look.sign(test.level()), Look.color(test.level()), at.getString(Words.start(test).title),
                     at.getString(R.string.start_test) + "\n" + at.getString(R.string.tap_for_more), () -> at.open(new StartPage(at, test))), into.getChildCount() == 0 ? 22 : 12);
+        }
+        if (Session.get(at).newest(check)) {
+            for (Trend trend : Session.get(at).trends(check)) {
+                if (trend.level == Level.FINE) continue;
+                Look.add(into, Look.entry(at, Look.sign(trend.level), Look.color(trend.level), at.getString(Words.title(trend.says)),
+                        at.getString(R.string.over) + "\n" + at.getString(R.string.tap_for_more), () -> at.open(new OverPage(at, check))), into.getChildCount() == 0 ? 22 : 12);
+            }
         }
         battery(at, into, check, false);
         if (Judge.forgetful(check)) {

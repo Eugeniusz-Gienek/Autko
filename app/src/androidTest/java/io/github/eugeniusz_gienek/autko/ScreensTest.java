@@ -6,12 +6,15 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import android.bluetooth.BluetoothManager;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
 import android.os.SystemClock;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -27,6 +30,7 @@ import io.github.eugeniusz_gienek.autko.car.Sockets;
 import io.github.eugeniusz_gienek.autko.car.StartResult;
 import io.github.eugeniusz_gienek.autko.car.StartTest;
 import io.github.eugeniusz_gienek.autko.car.Trouble;
+import io.github.eugeniusz_gienek.autko.car.Value;
 
 import org.junit.After;
 import org.junit.Before;
@@ -37,6 +41,8 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 
 /** Every page with every pretend car, in all languages, with large letters and in the dark. */
@@ -702,5 +708,142 @@ public class ScreensTest {
         assertEquals(1, new Store(at).assumed(fresh, 1.3), 0.0001);
         assertEquals(0, new Store(at).assumed(known, 0), 0.0001);
         settings.edit().remove("about " + known).remove("assumed " + known).remove("assumed " + fresh).commit();
+    }
+
+    /** The graphs, with the past of the examples, in all languages. */
+    @Test
+    public void overTime() {
+        for (String tag : new String[] {"en", "pl", "uk"}) {
+            language(tag);
+            for (PretendCar.Story story : tag.equals("en") ? new PretendCar.Story[] {PretendCar.Story.HEALTHY, PretendCar.Story.WEAK_BATTERY, PretendCar.Story.SEVERAL} : new PretendCar.Story[] {PretendCar.Story.WEAK_BATTERY}) {
+                drive(story);
+                String name = tag + "-over-" + story.name().toLowerCase(Locale.ROOT);
+                // Worth a word on the first page, but only if something changes
+                String fading = at.getString(R.string.tr_fading);
+                assertEquals(story == PretendCar.Story.WEAK_BATTERY, Phone.all(at).contains(fading));
+                Phone.on(() -> at.open(new OverPage(at, session.check)));
+                Phone.picture(at, name + "-1");
+                Phone.readable(at, name);
+                assertEquals(story == PretendCar.Story.WEAK_BATTERY, Phone.all(at).contains(fading));
+                assertTrue(Phone.all(at).contains(at.getString(R.string.drives)));
+                Phone.on(() -> at.open(new DrivePage(at, session.drives(session.check).get(19), true)));
+                Phone.picture(at, name + "-2");
+                Phone.readable(at, name + " drive");
+                // A finger on a graph
+                Phone.on(() -> {
+                    GraphView graph = graph(at.getWindow().getDecorView());
+                    long now = SystemClock.uptimeMillis();
+                    for (int action : new int[] {MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) graph.dispatchTouchEvent(MotionEvent.obtain(now, now, action, graph.getWidth() / 2f, 40, 0));
+                });
+                Phone.picture(at, name + "-3");
+                Phone.on(at::home);
+                // The report has them, too, as pictures and as text
+                Phone.on(() -> at.open(new ReportPage(at, session.check, session.findings)));
+                assertTrue(Phone.all(at).contains(at.getString(R.string.over)));
+                String report = ReportPage.report(at, session, at, session.check, session.findings).text();
+                assertTrue(report, report.contains(at.getString(R.string.over_charging) + " (" + Look.unit(at, "V") + ")"));
+                assertEquals(report, story == PretendCar.Story.WEAK_BATTERY, report.contains(fading));
+                Phone.on(at::home);
+            }
+        }
+    }
+
+    private static GraphView graph(View view) {
+        if (view instanceof GraphView) return (GraphView) view;
+        for (int i = 0; view instanceof ViewGroup && i < ((ViewGroup) view).getChildCount(); i++) {
+            GraphView graph = graph(((ViewGroup) view).getChildAt(i));
+            if (graph != null) return graph;
+        }
+        return null;
+    }
+
+    /** The first real drives of a real car: too few to say anything, and that's what it says. */
+    @Test
+    public void theFirstDrives() {
+        String vin = "TMBZZZ1Z000000009";
+        Check check = new Check();
+        check.time = System.currentTimeMillis();
+        check.vin = vin;
+        check.volts = 14.2;
+        check.running = check.trusted = true;
+        Phone.on(() -> {
+            session.pretend(null);
+            session.end();
+            session.store().forgetEntries();
+            session.drives.forget();
+            session.store().add(check, Judge.findings(check, session.codes()), false);
+        });
+        long begin = System.currentTimeMillis() - 5 * 3600000L;
+        List<Value> columns = Arrays.asList(Value.RPM, Value.SPEED, Value.COOLANT, Value.TRIM_LONG_1);
+        for (int drive = 0; drive < 3; drive++) {
+            for (int s = 0; s <= 1200; s += 5) session.drives.add(vin, false, begin + drive * 3600000L + s * 1000L, columns, new double[] {14.2, 900 + s % 700, s % 90, Math.min(90, 12 + s / 5.0), -11.7});
+            session.drives.end();
+            int done = drive + 1;
+            Phone.on(() -> at.open(new OverPage(at, check)));
+            String all = Phone.all(at);
+            assertTrue(all, all.contains(at.getString(R.string.over_early, done, 8)));
+            assertEquals(all, done == 3, all.contains(at.getString(R.string.tr_rich)));
+            assertTrue(all, all.contains(at.getString(R.string.over_early_start, 0, 8)));
+            if (done == 1) Phone.picture(at, "over-first-1");
+            Phone.on(at::home);
+        }
+        assertEquals(Level.LATER, session.today(check, Level.FINE));
+        Phone.on(() -> at.open(new OverPage(at, check)));
+        Phone.picture(at, "over-first-2");
+        Phone.on(() -> at.open(new DrivePage(at, session.drives(check).get(0), false)));
+        Phone.picture(at, "over-first-3");
+        assertTrue(Phone.all(at).contains(at.getString(R.string.drive_table)));
+        Phone.on(at::home);
+        // Off and on again
+        Phone.on(() -> at.open(new OverPage(at, check)));
+        Phone.tap(at, R.string.drives_off);
+        assertTrue(Phone.all(at).contains(at.getString(R.string.drives_are_off)));
+        assertFalse(session.store().remembers());
+        Phone.tap(at, R.string.drives_on);
+        assertTrue(session.store().remembers());
+        // Without the car its drives go, too
+        Phone.on(() -> {
+            session.store().forgetEntries(vin);
+            session.drives.forget(vin);
+        });
+        assertTrue(session.drives(check).isEmpty());
+        Phone.on(at::home);
+    }
+
+    /** Two cars in the same yard, and two adapters with the same name: the names of the cars tell them apart. */
+    @Test
+    public void whichCar() {
+        BluetoothManager manager = at.getSystemService(BluetoothManager.class);
+        // The older emulator has no Bluetooth
+        if (manager == null || manager.getAdapter() == null) return;
+        String hers = "00:11:22:33:4F:A1", his = "00:11:22:33:7C:02";
+        Phone.on(() -> {
+            session.pretend(null);
+            session.end();
+            session.store().visits(hers, "MMCXNA05AEH000001");
+            session.store().carName("MMCXNA05AEH000001", "Space Star");
+            session.nearby = Arrays.asList(new Finder.Near(manager.getAdapter().getRemoteDevice(his), "IOS-Vlink", false, -58),
+                    new Finder.Near(manager.getAdapter().getRemoteDevice(hers), "IOS-Vlink", false, -61));
+            session.phase = Session.Phase.CHOOSE;
+        });
+        for (String tag : new String[] {"en", "pl", "uk"}) {
+            language(tag);
+            Phone.on(() -> {
+                session.phase = Session.Phase.CHOOSE;
+                at.home();
+                at.open(new HomePage(at));
+            });
+            String all = Phone.all(at);
+            assertTrue(all, all.contains("Space Star\nIOS-Vlink …4F:A1\n"));
+            assertTrue(all, all.contains("IOS-Vlink\n…7C:02\n"));
+            Phone.picture(at, tag + "-which-car");
+            Phone.on(at::home);
+        }
+        Phone.on(() -> {
+            session.store().visits(hers, "");
+            session.store().visits(his, "");
+            session.store().carName("MMCXNA05AEH000001", "");
+            session.end();
+        });
     }
 }

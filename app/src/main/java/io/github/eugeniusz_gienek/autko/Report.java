@@ -9,10 +9,13 @@ import io.github.eugeniusz_gienek.autko.car.Finding;
 import io.github.eugeniusz_gienek.autko.car.Judge;
 import io.github.eugeniusz_gienek.autko.car.Level;
 import io.github.eugeniusz_gienek.autko.car.StartResult;
+import io.github.eugeniusz_gienek.autko.car.Trend;
 import io.github.eugeniusz_gienek.autko.car.Trouble;
 import io.github.eugeniusz_gienek.autko.car.Value;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -25,6 +28,8 @@ final class Report {
         final List<String> lines = new ArrayList<>();
         /** Its curve belongs to this part. */
         StartResult test;
+        /** Their graphs, too. */
+        final List<Trend> trends = new ArrayList<>();
 
         Part(String title) {
             this.title = title;
@@ -37,8 +42,8 @@ final class Report {
     private final String example;
     private final Context c;
 
-    /** @param c decides on the language. It can be another one than the app's. @param name what the car is called, or empty */
-    Report(Context c, Check check, List<Finding> findings, CodeList list, StartResult test, String name) {
+    /** @param c decides on the language. It can be another one than the app's. @param trends empty if it's an old check @param name what the car is called, or empty */
+    Report(Context c, Check check, List<Finding> findings, CodeList list, StartResult test, List<Trend> trends, String name) {
         this.c = c;
         // First and last, and not only on the screen: this text gets sent around, and somebody might buy a battery because of it
         example = check.example ? c.getString(R.string.report_example) : "";
@@ -46,6 +51,7 @@ final class Report {
         if (check.example) part(example).lines.add(c.getString(R.string.report_example_text));
         Level level = Judge.level(check, findings);
         if (test != null && test.level().compareTo(level) > 0) level = test.level();
+        if (Trend.level(trends).compareTo(level) > 0) level = Trend.level(trends);
         Part car = part(c.getString(R.string.report_car));
         if (!name.isEmpty()) car.rows.add(new String[] {c.getString(R.string.report_name), name});
         car.rows.add(new String[] {c.getString(R.string.report_time), Look.when(c, check.time)});
@@ -75,6 +81,13 @@ final class Report {
             start.rows.addAll(Words.numbers(c, test));
             start.test = test;
         }
+        Part over = null;
+        for (Trend trend : trends) {
+            // The report is for what's known. What isn't known yet is on the page for that
+            if (trend.points.size() < 3) continue;
+            if (over == null) over = part(c.getString(R.string.over));
+            over.trends.add(trend);
+        }
         Part values = part(c.getString(R.string.report_values));
         for (Map.Entry<Value, Double> each : check.values.entrySet()) values.rows.add(row(c, each.getKey(), each.getValue()));
         if (!check.monitors.isEmpty()) {
@@ -103,6 +116,22 @@ final class Report {
         return String.format(Look.locale(c), "%." + value.digits() + "f", read) + (value.unit.isEmpty() ? "" : " " + Look.unit(c, value.unit));
     }
 
+    /** Name, what it means, and the last ten numbers with their dates. */
+    private String trend(Trend trend) {
+        StringBuilder text = new StringBuilder("• ").append(c.getString(Words.name(trend.kind))).append(" (").append(Words.unit(c, trend.kind)).append(")");
+        if (trend.level != Level.FINE) text.append(": ").append(c.getString(Words.title(trend.says)));
+        text.append("\n  ");
+        String numbers = Words.numbers(c, trend);
+        if (!numbers.isEmpty()) text.append(numbers).append("\n  ");
+        SimpleDateFormat day = new SimpleDateFormat("d.MM", Look.locale(c));
+        int from = Math.max(0, trend.points.size() - 10);
+        for (int i = from; i < trend.points.size(); i++) {
+            double[] point = trend.points.get(i);
+            text.append(i == from ? "" : ", ").append(day.format(new Date((long) point[0]))).append(": ").append(String.format(Look.locale(c), trend.kind == Trend.Kind.HEAT ? "%.0f" : "%.1f", point[1]));
+        }
+        return text.append('\n').toString();
+    }
+
     /** What the picture shows, for a message without pictures. */
     private String curve(StartResult test) {
         Locale locale = Look.locale(c);
@@ -118,6 +147,7 @@ final class Report {
             for (String line : part.lines) text.append("• ").append(line.replace("\n", "\n  ")).append('\n');
             for (String[] row : part.rows) text.append(row[0]).append(": ").append(row[1]).append('\n');
             if (part.test != null && part.test.curve.size() > 5) text.append(curve(part.test)).append('\n');
+            for (Trend trend : part.trends) text.append(trend(trend));
         }
         if (!example.isEmpty()) text.append('\n').append(example).append('\n');
         return text.toString();

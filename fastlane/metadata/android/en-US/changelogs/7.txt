@@ -1,0 +1,5 @@
+* Goes on while you use other apps or the screen is off, as long as the engine runs
+* Notices by itself when the engine gets started, and tests the battery
+* Remembers how the car is doing on every drive: graphs, a table for spreadsheets, and a hint if something changes for the worse
+* Two cars, two adapters: it asks if it can't tell which one is yours
+* Warns if the engine gets too hot while driving

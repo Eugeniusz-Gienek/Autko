@@ -11,6 +11,7 @@ import android.util.Log;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import io.github.eugeniusz_gienek.autko.car.Battery;
+import io.github.eugeniusz_gienek.autko.car.Drive;
 import io.github.eugeniusz_gienek.autko.car.StartTest;
 import io.github.eugeniusz_gienek.autko.car.Trouble;
 
@@ -126,7 +127,7 @@ public class BluetoothTest {
         // It has told its number, so it has a history of its own
         String mine = Cars.label(at, session, session.check.vin);
         assertTrue(mine, mine.endsWith("…0001"));
-        Phone.tap(at, mine);
+        Phone.on(() -> at.open(new HistoryPage(at, session.check.vin)));
         assertTrue(Phone.all(at).contains("AUTKOTESTCAR00001"));
         Phone.on(at::home);
 
@@ -183,13 +184,67 @@ public class BluetoothTest {
         car("key");
         Phone.wait("awake once more", 60, () -> session.phase == Session.Phase.DONE);
 
-        // Leaving Autko with the adapter still in the car
+        // Nobody asks for a starting test. Somebody just starts the engine, and Autko notices
         Phone.TEST.getUiAutomation().grantRuntimePermission(Phone.CONTEXT.getPackageName(), android.Manifest.permission.POST_NOTIFICATIONS);
-        Phone.shell("input keyevent KEYCODE_HOME");
         NotificationManager notifications = Phone.CONTEXT.getSystemService(NotificationManager.class);
-        Phone.wait("the reminder", 40, () -> notifications.getActiveNotifications().length > 0);
-        assertFalse(session.connected());
+        car("healthy");
+        Phone.on(session::again);
+        Phone.wait("checked, engine off", 60, () -> session.phase == Session.Phase.DONE && !session.check.running && session.trusted);
+        session.start = null;
+        session.drives.forget();
+        assertTrue(StayService.there());
+        SystemClock.sleep(4000);
+        car("key");
+        Phone.wait("noticed the start", 40, () -> session.start != null);
+        assertEquals(1, session.start.tries);
+        assertEquals(StartTest.Grade.STRONG, session.start.grade);
+        assertEquals(12.6, session.start.rest, 0.16);
+        Phone.wait("writes it down", 30, () -> session.driving && session.drives.running() != null);
+        Phone.wait("looked again by itself", 60, () -> session.check.running);
+        Phone.picture(at, "bluetooth-driving");
+        Phone.on(() -> at.open(new OverPage(at, session.check)));
+        assertTrue(Phone.all(at).contains(at.getString(R.string.drive_now)));
+        Phone.on(at::home);
+
+        // Another app. Autko goes on
+        Phone.shell("input keyevent KEYCODE_HOME");
+        SystemClock.sleep(3000);
+        Phone.shell("cmd statusbar expand-notifications");
+        SystemClock.sleep(2500);
+        Phone.screen("bluetooth-notification");
+        Phone.shell("cmd statusbar collapse");
+        double before = session.drives.running().seconds;
+        SystemClock.sleep(25000);
+        assertTrue(session.connected());
+        assertTrue(StayService.there());
+        assertTrue(session.drives.running().seconds > before + 15);
+        assertEquals(1, notifications.getActiveNotifications().length);
+
+        // The starter of another car would have done that: the adapter is gone for a moment, and the drive goes on
+        car("unplug");
+        Phone.wait("lost", 30, () -> !session.connected());
+        car("plug");
+        Phone.wait("came back by itself", 60, () -> session.connected() && session.driving);
+        assertTrue(session.drives.running().seconds > before + 20);
+
+        // The engine stops. For a while it waits for the next start, and then it lets go
+        car("key");
+        Phone.wait("the engine is off", 40, () -> !session.driving);
+        SystemClock.sleep(3000);
+        assertTrue(session.connected());
+        // The key is out, too. In a minute the phone will be too far away, so the reminder comes now
+        car("ignition off");
+        Phone.wait("reminded in time", 60, () -> notifications.getActiveNotifications().length == 2);
+        assertTrue(session.connected());
+        Session.patience = 4000;
+        Phone.wait("the reminder", 60, () -> !session.connected() && !StayService.there() && notifications.getActiveNotifications().length == 1);
+        Session.patience = 15 * 60000;
         assertEquals(Session.Phase.DONE, session.phase);
+        Phone.wait("summed up", 10, () -> session.drives(session.check).size() == 1);
+        Drive drive = session.drives(session.check).get(0);
+        assertEquals(10.5, drive.lowest, 0.3);
+        assertEquals(1, drive.tries);
+        assertTrue("" + drive.seconds, drive.seconds > 45);
         MainActivity back = Phone.open();
         Phone.wait("the reminder goes", 10, () -> notifications.getActiveNotifications().length == 0);
         assertEquals("the answer is still there", Session.Phase.DONE, session.phase);
@@ -203,6 +258,7 @@ public class BluetoothTest {
         });
         Phone.picture(back, "bluetooth-3");
         Phone.shell("svc bluetooth enable");
+        car("healthy");
         Phone.wait("back again", 90, () -> session.phase == Session.Phase.DONE);
         Phone.close(back);
     }

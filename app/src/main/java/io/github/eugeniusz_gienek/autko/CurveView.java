@@ -43,7 +43,7 @@ final class CurveView extends View {
             float y = y(volts, top, bottom);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(dp);
-            paint.setColor(c.getColor(R.color.cabin_middle));
+            paint.setColor(c.getColor(R.color.grid));
             canvas.drawLine(left, y, right, y, paint);
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(c.getColor(R.color.quiet));

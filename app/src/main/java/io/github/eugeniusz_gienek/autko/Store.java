@@ -22,6 +22,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -100,6 +101,25 @@ final class Store {
         settings.edit().putString("about " + address, about).apply();
     }
 
+    /** All adapters that have ever been connected. */
+    Set<String> adapters() {
+        Set<String> all = new HashSet<>();
+        if (adapter() != null) all.add(adapter());
+        for (String key : settings.getAll().keySet()) if (key.startsWith("about ") || key.startsWith("visits ")) all.add(key.substring(key.indexOf(' ') + 1));
+        return all;
+    }
+
+    /** In which car it was the last time, empty if nobody knows. */
+    String visits(String address) {
+        return settings.getString("visits " + address, "");
+    }
+
+    void visits(String address, String vin) {
+        if (address == null || vin.equals(visits(address))) return;
+        if (vin.isEmpty()) settings.edit().remove("visits " + address).apply();
+        else settings.edit().putString("visits " + address, vin).apply();
+    }
+
     /** What has to be added to this adapter's volts, NaN if nobody has compared it yet. */
     double correction(String address) {
         return address == null ? Double.NaN : settings.getFloat("correction " + address, Float.NaN);
@@ -161,6 +181,15 @@ final class Store {
 
     void noReminder(boolean no) {
         settings.edit().putBoolean("noReminder", no).apply();
+    }
+
+    /** Whether Autko writes down how the car is doing while it drives. */
+    boolean remembers() {
+        return !settings.getBoolean("noDrives", false);
+    }
+
+    void remembers(boolean yes) {
+        settings.edit().putBoolean("noDrives", !yes).apply();
     }
 
     /** Whether the steering wheel is on the right, null if nobody has said so. */
@@ -257,6 +286,18 @@ final class Store {
         return null;
     }
 
+    /** This car's newest check, null if there's none. */
+    Entry last(String vin) {
+        for (Entry entry : entries()) if (entry.check != null && entry.check.vin.equals(vin)) return entry;
+        return null;
+    }
+
+    /** This car's newest starting test, null if there's none. */
+    StartResult lastStart(String vin) {
+        for (Entry entry : entries()) if (entry.start != null && vin(entry).equals(vin)) return entry.start;
+        return null;
+    }
+
     /** The starting test that belongs to a check: this car's closest one within half a day. */
     StartResult start(Check check) {
         StartResult closest = null;
@@ -270,6 +311,7 @@ final class Store {
     synchronized void forgetEntries() {
         SharedPreferences.Editor edit = settings.edit();
         for (String vin : cars()) edit.remove("car " + vin);
+        for (String address : adapters()) edit.remove("visits " + address);
         edit.apply();
         entries = new ArrayList<>();
         file.delete();
@@ -278,6 +320,7 @@ final class Store {
     /** Only one car's. */
     synchronized void forgetEntries(String vin) {
         List<Entry> gone = entries(vin), all = new ArrayList<>(entries());
+        for (String address : adapters()) if (visits(address).equals(vin)) visits(address, "");
         all.removeAll(gone);
         carName(vin, "");
         save(all);

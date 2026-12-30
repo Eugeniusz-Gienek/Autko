@@ -148,6 +148,15 @@ final class Phone {
 
     static void picture(Activity activity, String name, float scale) {
         readable(activity, name);
+        screen(name, scale);
+    }
+
+    /** Whatever is on the screen, Autko or not. */
+    static void screen(String name) {
+        screen(name, 0.4f);
+    }
+
+    private static void screen(String name, float scale) {
         SystemClock.sleep(350);
         Bitmap whole = TEST.getUiAutomation().takeScreenshot();
         if (whole == null) return;

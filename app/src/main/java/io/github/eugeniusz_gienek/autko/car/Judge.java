@@ -18,7 +18,7 @@ public final class Judge {
 
     private static final Pattern CYLINDER = Pattern.compile("Cylinder (\\d+)");
     /** Engines are made for up to about 110 °C. */
-    private static final double TOO_HOT = 116;
+    public static final double TOO_HOT = 116;
 
     private Judge() {
     }

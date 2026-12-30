@@ -24,19 +24,27 @@ final class Reminder {
         return Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
     }
 
+    /** Until Android 12 only the activity knows the language that was chosen in Autko. */
+    static Context words(Context context) {
+        String tag = Build.VERSION.SDK_INT >= 33 ? "" : Store.language(context);
+        return tag.isEmpty() ? context : ReportPage.in(context, Locale.forLanguageTag(tag).toLanguageTag());
+    }
+
+    static PendingIntent open(Context context) {
+        return PendingIntent.getActivity(context, 0, new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE);
+    }
+
     @SuppressLint("MissingPermission") // allowed() has looked
     static void show(Context context) {
-        if (!allowed(context)) return;
-        // Until Android 12 only the activity knows the language that was chosen in Autko
-        String tag = Build.VERSION.SDK_INT >= 33 ? "" : Store.language(context);
-        Context words = tag.isEmpty() ? context : ReportPage.in(context, Locale.forLanguageTag(tag).toLanguageTag());
+        if (!allowed(context) || Session.get(context).store().noReminder()) return;
+        Context words = words(context);
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         manager.createNotificationChannel(new NotificationChannel(CHANNEL, words.getString(R.string.reminder_channel), NotificationManager.IMPORTANCE_DEFAULT));
-        PendingIntent open = PendingIntent.getActivity(context, 0, new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE);
         String text = words.getString(R.string.unplug_text);
         manager.notify(1, new Notification.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_plug).setColor(context.getColor(R.color.icon_ground))
                 .setContentTitle(words.getString(R.string.reminder)).setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text))
-                .setContentIntent(open).setAutoCancel(true).build());
+                .setContentIntent(open(context)).setAutoCancel(true)
+                .addAction(new Notification.Action.Builder(null, words.getString(R.string.remind_never), StayService.never(context)).build()).build());
     }
 
     static void hide(Context context) {

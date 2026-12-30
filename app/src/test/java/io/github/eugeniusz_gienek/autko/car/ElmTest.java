@@ -117,4 +117,21 @@ public class ElmTest {
         assertTrue(Double.isNaN(Value.RPM.read(0x1A)));
         for (Value value : Value.values()) assertEquals(value, Value.of(value.pid));
     }
+
+    /** The starter takes all the power, and the adapter starts from the beginning in the middle of everything. */
+    @Test
+    public void theAdapterForgetsEverything() throws Exception {
+        PretendCar car = new PretendCar(PretendCar.Story.MISFIRE, 0);
+        Elm elm = new Elm(car, new Log());
+        elm.begin();
+        elm.greetCar();
+        double before = Check.one(elm, Value.COOLANT, java.util.EnumSet.allOf(Value.class));
+        for (int i = 0; i < 3; i++) {
+            car.ask("ATZ", 100);
+            if (i == 1) assertEquals(14.2, elm.volts(), 0.001);
+            assertEquals(before, Check.one(elm, Value.COOLANT, java.util.EnumSet.allOf(Value.class)), 0.001);
+        }
+        car.ask("ATZ", 100);
+        assertEquals("AUTKOTESTCAR00001", Check.vin(elm));
+    }
 }

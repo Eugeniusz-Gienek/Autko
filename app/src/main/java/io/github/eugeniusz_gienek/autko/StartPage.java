@@ -163,8 +163,7 @@ final class StartPage extends Page {
                 result = StartResult.of(finished, celsius, session.trusted || session.pretending(), session.assumed);
                 if (session.check != null) result.vin = session.check.vin;
             }
-            session.start = result;
-            session.store().add(result, session.pretending());
+            session.tested(result);
         }
         rebuild();
     }

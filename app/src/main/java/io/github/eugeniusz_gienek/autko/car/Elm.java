@@ -28,6 +28,8 @@ public final class Elm {
     private final Log log;
     private String version = "";
     private int protocol = -1;
+    /** It knows how to answer. */
+    private boolean settled;
     /** What has to be added to the adapter's volts, see Correction. */
     private volatile double correction;
 
@@ -38,6 +40,7 @@ public final class Elm {
 
     /** Wakes the adapter up and brings it into a known state. */
     public void begin() throws IOException {
+        settled = false;
         // A command that somebody left half-way would swallow the first one
         try {
             command("ATI", 1500);
@@ -45,6 +48,14 @@ public final class Elm {
             // It may just have been asleep
         }
         String hello = command("ATZ", 5000);
+        settle();
+        version = tidy(hello);
+        if (!version.toUpperCase(Locale.ROOT).contains("ELM")) version = tidy(command("ATI", 2000));
+        protocol = -1;
+    }
+
+    private void settle() throws IOException {
+        settled = false;
         command("ATE0", 2000);
         command("ATL0", 2000);
         command("ATS0", 2000);
@@ -53,9 +64,7 @@ public final class Elm {
         command("ATAL", 2000);
         command("ATAT1", 2000);
         command("ATSP0", 2000);
-        version = tidy(hello);
-        if (!version.toUpperCase(Locale.ROOT).contains("ELM")) version = tidy(command("ATI", 2000));
-        protocol = -1;
+        settled = true;
     }
 
     private static String tidy(String answer) {
@@ -69,6 +78,11 @@ public final class Elm {
 
     public String version() {
         return version;
+    }
+
+    /** See Log.hush. */
+    void hush(boolean hushed) {
+        log.hush(hushed);
     }
 
     public void correct(double volts) {
@@ -162,6 +176,13 @@ public final class Elm {
         }
         try {
             String answer = link.ask(command, millis);
+            // It repeats what it hears, although it was told not to. So it was without power for a moment, most likely because the starter
+            // took it all. Bluetooth has a chip of its own and may not even have noticed
+            if (settled && answer.trim().startsWith(command)) {
+                log.note("the adapter has forgotten everything, " + command);
+                settle();
+                answer = link.ask(command, millis);
+            }
             log.add(command, answer);
             return answer;
         } catch (IOException e) {

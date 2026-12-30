@@ -94,7 +94,8 @@ final class HomePage extends Page {
                 face(null, true, false, false);
                 say(R.string.choose, at.getString(R.string.choose_text));
                 for (Finder.Near near : session.nearby) {
-                    if (near.likely) Look.add(rest, Look.entry(at, R.drawable.ic_plug, R.color.accent, near.name, ChoosePage.strength(at, near), () -> session.choose(near)), 12);
+                    if (!near.likely && !session.store().adapters().contains(near.device.getAddress())) continue;
+                    Look.add(rest, Look.entry(at, R.drawable.ic_plug, R.color.accent, ChoosePage.name(at, session, near), ChoosePage.below(at, session, near), () -> session.choose(near)), 12);
                 }
                 break;
             case CONNECTING:
@@ -186,6 +187,7 @@ final class HomePage extends Page {
     private void noIgnition() {
         face(null, false, true, false);
         say(R.string.no_ignition, at.getString(R.string.no_ignition_text));
+        if (!session.pretending() && session.address != null) which(session.store().visits(session.address));
         steps(R.string.no_ignition_1, R.string.no_ignition_2, R.string.no_ignition_3);
         if (!Double.isNaN(session.volts)) {
             Check battery = new Check();
@@ -200,9 +202,10 @@ final class HomePage extends Page {
 
     private void answer(Check check) {
         List<Finding> findings = session.findings;
-        Level level = session.level(check, Judge.level(check, findings));
+        Level level = session.today(check, Judge.level(check, findings));
         face(level, false, false, false);
         say(Words.headline(level), at.getString(Answer.text(level)));
+        if (!session.pretending()) which(check.vin);
         // Nobody should start an engine that has to stay off
         if (level == Level.STOP) button(R.string.road, true, () -> at.open(new RoadPage(at, check, findings)));
         Answer.show(at, rest, check, findings);
@@ -212,6 +215,7 @@ final class HomePage extends Page {
         Look.add(rest, Look.button(at, R.string.report, !test && level != Level.STOP, () -> at.open(new ReportPage(at, check, findings))), test ? 12 : 22);
         Look.add(rest, Look.button(at, R.string.again, false, session::again), 12);
         if (!session.pretending()) {
+            if (session.connected() && session.store().remembers()) Look.add(rest, Look.entry(at, R.drawable.ic_car, R.color.accent, at.getString(R.string.stay_card), at.getString(R.string.stay_card_text), null), 22);
             finished();
             Look.add(rest, Look.entry(at, R.drawable.ic_car, R.color.accent, Cars.label(at, session, check.vin),
                     at.getString(check.vin.isEmpty() ? R.string.car_unknown_text : R.string.car_text), () -> at.open(new HistoryPage(at, check.vin))), 14);
@@ -219,10 +223,16 @@ final class HomePage extends Page {
         Answer.limits(at, rest);
     }
 
+    /** With several cars it has to say which one this is, before anybody has the wrong one repaired. */
+    private void which(String vin) {
+        if (vin.isEmpty() || !Cars.several(session)) return;
+        Look.add(rest, Look.entry(at, R.drawable.ic_car, R.color.accent, Cars.label(at, session, vin), at.getString(R.string.car_other), () -> at.open(new ChoosePage(at))), 22);
+    }
+
     /** The adapter takes a bit from the battery all the time, so it shouldn't stay in the car for nothing. */
     private void finished() {
         boolean there = session.connected();
-        LinearLayout card = Look.add(rest, Look.card(at), 22);
+        LinearLayout card = Look.add(rest, Look.card(at), there ? 12 : 22);
         LinearLayout top = Look.row(at);
         top.addView(Look.icon(at, there ? R.drawable.ic_plug : R.drawable.ic_fine, there ? R.color.accent : R.color.fine, 30));
         LinearLayout.LayoutParams wide = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
@@ -230,6 +240,14 @@ final class HomePage extends Page {
         top.addView(Look.bold(at, at.getString(there ? R.string.unplug : R.string.unplugged), 18), wide);
         card.addView(top);
         Look.add(card, Look.quiet(at, at.getString(there ? R.string.unplug_text : R.string.unplugged_text)), 8);
+        if (there && Reminder.allowed(at) && session.store().noReminder()) {
+            // Somebody has switched it off on the notification, and may want it back
+            Look.add(card, Look.button(at, R.string.remind, false, () -> {
+                session.store().noReminder(false);
+                showing = "";
+                changed();
+            }), 14);
+        }
         if (there && !Reminder.allowed(at) && !session.store().noReminder()) {
             Look.add(card, Look.button(at, R.string.remind, false, at::allowReminder), 14);
             Look.add(card, Look.button(at, R.string.remind_no, false, () -> {
@@ -244,7 +262,7 @@ final class HomePage extends Page {
     private void last() {
         Store.Entry last = session.store().last();
         if (last == null || session.pretending()) return;
-        Level level = session.level(last.check, last.level);
+        Level level = session.today(last.check, last.level);
         Look.add(rest, Look.entry(at, Look.sign(level), Look.color(level), at.getString(R.string.last_check),
                 (Cars.several(session) ? Cars.label(at, session, last.check.vin) + "\n" : "") + Look.when(at, last.time) + "\n" + at.getString(Words.headline(level)), () -> at.open(new ResultPage(at, last))), 26);
     }

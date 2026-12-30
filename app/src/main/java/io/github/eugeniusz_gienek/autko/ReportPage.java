@@ -10,7 +10,9 @@ import android.widget.TextView;
 
 import io.github.eugeniusz_gienek.autko.car.Check;
 import io.github.eugeniusz_gienek.autko.car.Finding;
+import io.github.eugeniusz_gienek.autko.car.Trend;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
@@ -39,7 +41,7 @@ final class ReportPage extends Page {
 
     static Report report(MainActivity at, Session session, Context language, Check check, List<Finding> findings) {
         String name = check.vin.isEmpty() ? "" : session.store().carName(check.vin), brand = session.brands().of(check.vin);
-        return new Report(language, check, findings, session.codes(), session.start(check), name.isEmpty() || brand.isEmpty() || name.contains(brand) ? name + (name.isEmpty() ? brand : "") : name + " (" + brand + ")");
+        return new Report(language, check, findings, session.codes(), session.start(check), session.newest(check) ? session.trends(check) : Collections.emptyList(), name.isEmpty() || brand.isEmpty() || name.contains(brand) ? name + (name.isEmpty() ? brand : "") : name + " (" + brand + ")");
     }
 
     @Override
@@ -82,6 +84,11 @@ final class ReportPage extends Page {
             }
             if (part.test != null && part.test.curve.size() > 5) Look.add(card, new CurveView(language, part.test), 14);
             for (String[] row : part.rows) card.addView(Look.pair(at, row[0], row[1]));
+            for (Trend trend : part.trends) {
+                LinearLayout one = Look.column(at);
+                OverPage.show(at, one, trend, language);
+                Look.add(card, one, 16);
+            }
         }
         // In the owner's language again, it's the owner who sends it
         Look.add(body, Look.button(at, R.string.share, true, () -> at.go(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain")

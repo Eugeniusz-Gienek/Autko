@@ -29,7 +29,7 @@ final class Finder extends ScanCallback {
         /** It has to be paired, and Autko talks to it in the old way. */
         final boolean classic;
         final long since = SystemClock.elapsedRealtime();
-        int strength;
+        volatile int strength;
         /** When it was heard the last time. One that has been pulled out goes silent. */
         volatile long heard = since;
 
@@ -100,7 +100,8 @@ final class Finder extends ScanCallback {
                 // The neighbours' things are nobody's business, the log may end up in a bug report
                 if (near.likely) log.note("found \"" + near.name + "\", " + result.getRssi() + " dBm");
             }
-            near.strength = result.getRssi();
+            // It jumps a lot, so only a part of every new number counts
+            near.strength = Math.round(0.7f * near.strength + 0.3f * result.getRssi());
             near.heard = SystemClock.elapsedRealtime();
         }
     }

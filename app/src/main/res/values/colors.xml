@@ -8,6 +8,7 @@
     <color name="on_accent">#FFFFFF</color>
     <color name="accent_soft">#D9EAEA</color>
     <color name="ripple">#300B5D66</color>
+    <color name="grid">#DDD8CC</color>
     <!-- How bad it is -->
     <color name="fine">#1B7548</color>
     <color name="fine_soft">#DBF0E3</color>

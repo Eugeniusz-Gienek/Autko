@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.widget.Toast;
 
+import io.github.eugeniusz_gienek.autko.car.Check;
 import io.github.eugeniusz_gienek.autko.car.Recording;
 
 import java.io.ByteArrayOutputStream;
@@ -26,8 +27,12 @@ final class ExpertsPage extends Page {
     void build() {
         boolean car = session.phase == Session.Phase.DONE && session.connected();
         if (!car) Look.add(body, Look.quiet(at, at.getString(R.string.experts_no_car)), 4);
+        // The one that's connected, or the last one
+        Store.Entry last = session.store().last();
+        Check which = session.check != null ? session.check : session.pretending() || last == null ? null : last.check;
+        Look.add(body, Look.entry(at, R.drawable.ic_graph, R.color.accent, at.getString(R.string.over), at.getString(R.string.over_text), () -> at.open(new OverPage(at, which))), car ? 4 : 14);
         if (car) {
-            Look.add(body, Look.entry(at, R.drawable.ic_expert, R.color.accent, at.getString(R.string.live), at.getString(R.string.live_text), () -> at.open(new LivePage(at))), 4);
+            Look.add(body, Look.entry(at, R.drawable.ic_expert, R.color.accent, at.getString(R.string.live), at.getString(R.string.live_text), () -> at.open(new LivePage(at))), 10);
             Look.add(body, Look.entry(at, R.drawable.ic_report, R.color.accent, at.getString(R.string.report_title), at.getString(R.string.report_expert), () -> at.open(new ReportPage(at, session.check, session.findings))), 10);
             Look.add(body, Look.entry(at, R.drawable.ic_record, R.color.accent, at.getString(R.string.record), at.getString(R.string.record_text), () -> at.open(new RecordPage(at))), 10);
         }

@@ -32,6 +32,10 @@ No ads, no account, no tracking. It doesn't even have the internet permission.
 - **Tells if it's the battery.** The starting test watches the voltage while you start the engine. If it needed five tries and
   the battery is fine, it says so, and you don't buy a new battery for nothing. It judges the time while the starter turns, not the
   very first moment, which pulls down every battery. The whole curve is in the report
+- **Goes along for the ride.** Leave the adapter in, and Autko notices by itself when you start the engine, tests the battery while the
+  starter turns, and remembers how the car is doing. If something gets worse from drive to drive, it tells you before the engine light does.
+  With graphs for experts, and every drive as a table for a spreadsheet
+- **Two cars, two adapters?** It learns which one belongs to which car, and asks if both are in reach
 - **A report for the mechanic**: codes with their official names, what the engine was doing when it happened, all values,
   the car's own tests. Hold it under their nose or send it. It can be in another language than the rest of Autko, for when the
   mechanic doesn't speak yours
@@ -48,7 +52,7 @@ No ads, no account, no tracking. It doesn't even have the internet permission.
   one. Autko compares it with what the car's own computer measures. With a multimeter you can also set it by hand. Until one of
   them has confirmed it, there's a "≈" in front of the number, and Autko says "probably" instead of raising an alarm
 - Reminds you to take the adapter out. Many fall asleep after a while, but those that don't live off the battery day and night
-- For experts: live values, a recording of everything the car can tell, and the connection log
+- For experts: graphs over time, live values, a recording of everything the car can tell, and the connection log
 - A few pretend cars with different problems, to try it without a car
 
 ## It only reads

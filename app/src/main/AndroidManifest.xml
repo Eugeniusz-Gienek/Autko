@@ -18,7 +18,11 @@
     <!-- Until Android 11 for finding the adapter. On newer ones only for "Add where I am" on the roadside page -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <!-- One reminder to take the adapter out, if it's wanted -->
+    <!-- Staying connected while somebody drives and looks at something else, see StayService -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- That it's connected, one reminder to take the adapter out, and a warning if the engine gets too hot -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Without Bluetooth there's still the pretend car -->
@@ -58,6 +62,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".StayService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
 
         <!-- Only for files that somebody sends from Autko, each time for the chosen app alone -->
         <provider

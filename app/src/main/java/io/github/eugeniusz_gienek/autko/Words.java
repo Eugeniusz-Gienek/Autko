@@ -8,6 +8,7 @@ import io.github.eugeniusz_gienek.autko.car.Finding;
 import io.github.eugeniusz_gienek.autko.car.Level;
 import io.github.eugeniusz_gienek.autko.car.StartResult;
 import io.github.eugeniusz_gienek.autko.car.StartTest;
+import io.github.eugeniusz_gienek.autko.car.Trend;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -126,6 +127,65 @@ final class Words extends TroubleWords {
         if (test.fresh()) is.texts.add(R.string.start_fresh_text);
         if (test.started && test.after + test.doubt < 12.9) is.texts.add(R.string.start_no_charge);
         return is;
+    }
+
+    // ---- What changes over time
+
+    static int name(Trend.Kind kind) {
+        switch (kind) {
+            case REST: return R.string.over_rest;
+            case STARTING: return R.string.over_starting;
+            case CHARGING: return R.string.over_charging;
+            case TRIM: return R.string.over_trim;
+            default: return R.string.over_heat;
+        }
+    }
+
+    static String unit(Context c, Trend.Kind kind) {
+        return kind == Trend.Kind.TRIM ? "%" : kind == Trend.Kind.HEAT ? "°C" : Look.unit(c, "V");
+    }
+
+    /** Only for the ones that are worth a word. */
+    static int title(Trend.Says says) {
+        switch (says) {
+            case LESS_CHARGED: return R.string.tr_less_charged;
+            case FADING: return R.string.tr_fading;
+            case CHARGES_LESS: return R.string.tr_charges_less;
+            case CHARGES_TOO_MUCH: return R.string.tr_charges_much;
+            case TOO_RICH: return R.string.tr_rich;
+            case TOO_LEAN: return R.string.tr_lean;
+            case STAYS_COLD: return R.string.tr_cold;
+            case GETS_HOTTER: return R.string.tr_hotter;
+            default: return R.string.over_steady;
+        }
+    }
+
+    static String text(Context c, Trend trend) {
+        switch (trend.says) {
+            case EARLY:
+                return c.getString(trend.kind == Trend.Kind.REST || trend.kind == Trend.Kind.STARTING ? R.string.over_early_start : R.string.over_early, trend.points.size(), trend.needs());
+            case NOTHING: return c.getString(R.string.over_nothing);
+            case STEADY: return c.getString(trend.kind == Trend.Kind.TRIM ? R.string.over_steady_trim : R.string.over_steady);
+            case LESS_CHARGED: return c.getString(R.string.tr_less_charged_text);
+            case FADING: return c.getString(R.string.tr_fading_text);
+            case CHARGES_LESS: return c.getString(R.string.tr_charges_less_text);
+            case CHARGES_TOO_MUCH: return c.getString(R.string.tr_charges_much_text);
+            case TOO_RICH: return c.getString(R.string.tr_rich_text);
+            case TOO_LEAN: return c.getString(R.string.tr_lean_text);
+            case STAYS_COLD: return c.getString(R.string.tr_cold_text);
+            default: return c.getString(R.string.tr_hotter_text);
+        }
+    }
+
+    /** "Lately 13.1 V, before that 14.2 V". Empty if it's too early. */
+    static String numbers(Context c, Trend trend) {
+        if (Double.isNaN(trend.recent)) return "";
+        String recent = number(c, trend.kind, trend.recent);
+        return Double.isNaN(trend.usual) ? c.getString(R.string.over_number, recent) : c.getString(R.string.over_numbers, recent, number(c, trend.kind, trend.usual));
+    }
+
+    static String number(Context c, Trend.Kind kind, double value) {
+        return String.format(Look.locale(c), kind == Trend.Kind.HEAT ? "%.0f " : kind == Trend.Kind.TRIM ? "%+.1f " : "%.1f ", value) + unit(c, kind);
     }
 
     static String lowest(Context c, StartResult test) {

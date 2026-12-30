@@ -8,6 +8,7 @@
     <color name="on_accent">#00343A</color>
     <color name="accent_soft">#17393D</color>
     <color name="ripple">#407FCBD3</color>
+    <color name="grid">#3A4448</color>
     <color name="fine">#7ED6A4</color>
     <color name="fine_soft">#16382A</color>
     <color name="later">#EFC65C</color>

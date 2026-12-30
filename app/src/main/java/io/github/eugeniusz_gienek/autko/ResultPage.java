@@ -26,7 +26,7 @@ final class ResultPage extends Page {
     @Override
     void build() {
         List<Finding> findings = Judge.findings(entry.check, session.codes());
-        Level level = session.level(entry.check, entry.level);
+        Level level = session.today(entry.check, entry.level);
         CarView car = Look.add(body, new CarView(at), 4);
         car.show(level, false, false, false);
         TextView headline = Look.add(body, Look.bold(at, at.getString(Words.headline(level)), 27), 14);

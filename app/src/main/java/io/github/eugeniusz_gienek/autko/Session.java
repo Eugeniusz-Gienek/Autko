@@ -15,28 +15,40 @@ import android.os.SystemClock;
 
 import io.github.eugeniusz_gienek.autko.car.Brands;
 import io.github.eugeniusz_gienek.autko.car.Check;
+import io.github.eugeniusz_gienek.autko.car.Code;
 import io.github.eugeniusz_gienek.autko.car.CodeList;
 import io.github.eugeniusz_gienek.autko.car.Correction;
+import io.github.eugeniusz_gienek.autko.car.Drive;
+import io.github.eugeniusz_gienek.autko.car.Drives;
 import io.github.eugeniusz_gienek.autko.car.Elm;
 import io.github.eugeniusz_gienek.autko.car.Finding;
 import io.github.eugeniusz_gienek.autko.car.Judge;
 import io.github.eugeniusz_gienek.autko.car.Level;
 import io.github.eugeniusz_gienek.autko.car.Link;
 import io.github.eugeniusz_gienek.autko.car.Log;
+import io.github.eugeniusz_gienek.autko.car.Pick;
 import io.github.eugeniusz_gienek.autko.car.PretendCar;
+import io.github.eugeniusz_gienek.autko.car.PretendPast;
 import io.github.eugeniusz_gienek.autko.car.Sockets;
 import io.github.eugeniusz_gienek.autko.car.StartResult;
+import io.github.eugeniusz_gienek.autko.car.StartTest;
+import io.github.eugeniusz_gienek.autko.car.Trend;
+import io.github.eugeniusz_gienek.autko.car.Value;
+import io.github.eugeniusz_gienek.autko.car.Watch;
 
+import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Everything between opening Autko and the answer: it finds the adapter, connects, waits for the ignition and looks at
  * the car, all by itself. Whatever goes wrong becomes a phase that the screen can explain, and it goes on trying.
  *
- * It lives as long as the app, so turning the phone doesn't interrupt anything.
+ * After that it stays with the car, see Watch, also when nobody looks at Autko: StayService keeps Android from ending it.
  */
 final class Session {
     enum Phase {
@@ -80,6 +92,7 @@ final class Session {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Handler worker;
     private final Store store;
+    final Drives drives;
     final Log log = new Log();
     final Logs logs;
     private CodeList codes;
@@ -110,6 +123,8 @@ final class Session {
     /** After so long the search begins anew. Android quietly stops listening after some minutes. */
     static long searchAnew = 240000;
     private volatile boolean anew;
+    /** The list of adapters is on the screen. */
+    private volatile boolean choosing;
     private volatile Link link;
     /** One that isn't ready yet. Closing it ends the waiting. */
     private volatile Link opening;
@@ -117,7 +132,22 @@ final class Session {
     /** Goes up when everything that's going on has to end. */
     private volatile int round;
     private volatile boolean stopTask;
-    private Listener listener;
+    private volatile Listener listener;
+    /** The one that it's connected to, for finding back to it. */
+    private volatile Finder.Near mate;
+    /** With the engine off and nobody looking, the adapter gets its rest after so long. */
+    static long patience = 15 * 60000;
+    /** How long it tries to find back to an adapter. Longer than any traffic light, and than starting an engine. */
+    static long comingBack = 150000;
+    /** When somebody has looked at Autko, when the engine ran, and when the car's codes were read. */
+    private volatile long seen, ran, looked;
+    /** The engine runs right now, as far as anybody knows. */
+    volatile boolean driving;
+    /** What the last seconds were like, for the notification. */
+    volatile double coolant = Double.NaN;
+    private int hot, rows;
+    /** "The adapter is still in the car" is on the screen already. */
+    private volatile boolean reminded;
     private final Runnable leave = this::rest;
     private Link pretend;
 
@@ -125,6 +155,7 @@ final class Session {
         this.context = context;
         store = new Store(context);
         logs = new Logs(context, log);
+        drives = new Drives(new File(context.getFilesDir(), "drives"));
         HandlerThread thread = new HandlerThread("car");
         thread.start();
         worker = new Handler(thread.getLooper());
@@ -132,11 +163,16 @@ final class Session {
 
     void listen(Listener listener) {
         this.listener = listener;
+        reminded = false;
         main.removeCallbacks(leave);
+        // It may have been about to let go
+        int mine = round;
+        if (phase == Phase.DONE && connected()) worker.post(() -> stay(mine));
     }
 
     /**
-     * Nobody looks at Autko any more. After a while the adapter gets its rest, and other apps can have it.
+     * Nobody looks at Autko any more. As long as the engine runs, it stays with the car anyway. Otherwise the adapter gets its rest after
+     * a while, and other apps can have it.
      *
      * When Android makes the activity anew, the old one may leave after the new one has come. That doesn't count.
      */
@@ -145,7 +181,9 @@ final class Session {
         this.listener = null;
         // Nobody knows if there's a later
         logs.keep();
-        if (!comesBack) main.postDelayed(leave, 20000);
+        seen = SystemClock.elapsedRealtime();
+        // Searching goes on for a moment, somebody may only be reading a message
+        if (!comesBack && !StayService.there()) main.postDelayed(leave, connected() ? 20000 : 60000);
     }
 
     private void set(Phase phase) {
@@ -235,6 +273,10 @@ final class Session {
             case IDLE: case NO_BLUETOOTH: case NEEDS_PERMISSION: case BLUETOOTH_OFF: case LOCATION_OFF: case NO_ADAPTER:
                 go();
                 break;
+            case NO_IGNITION:
+                // It was looking for the way back to the adapter, but somebody who waits wants to see that
+                if (!connected()) go();
+                break;
             case DONE:
                 // The answer stays for a while, for the mechanic or for a second look. Later on a new one is wanted
                 Check known = check;
@@ -261,6 +303,8 @@ final class Session {
 
     private void go() {
         int mine = ++round;
+        Link half = opening;
+        if (half != null) half.close();
         // Before anything else happens the screen shall say what's going on
         set(link != null ? Phase.CHECKING : Phase.SEARCHING);
         worker.post(() -> run(mine));
@@ -275,6 +319,13 @@ final class Session {
             picked = near.device.getAddress();
             go();
         }
+    }
+
+    /** As long as somebody looks at the list, Autko doesn't take one by itself. */
+    void choosing(boolean yes) {
+        choosing = yes;
+        // To see something it has to search
+        if (yes && (connected() || pretending() || phase == Phase.DONE || phase == Phase.NO_IGNITION)) pretend(null);
     }
 
     void forgetAdapter() {
@@ -295,18 +346,28 @@ final class Session {
             end();
             return;
         }
+        boolean stillThere = connected();
+        StayService.stop(context);
+        worker.post(drives::end);
         if (phase != Phase.DONE) {
             end();
+            if (stillThere) remind();
             return;
         }
-        boolean stillThere = connected();
         round++;
         stopTask = true;
         Link old = link;
         link = null;
         if (old != null) old.close();
-        if (stillThere) Reminder.show(context);
+        if (stillThere) remind();
         tell();
+    }
+
+    /** Once is enough, and only if nobody looks at Autko anyway. */
+    private void remind() {
+        if (reminded || listener != null) return;
+        reminded = true;
+        Reminder.show(context);
     }
 
     /** Somebody has pulled the adapter out, or the phone is too far away. */
@@ -320,8 +381,15 @@ final class Session {
         });
     }
 
+    /** "Stop" on the notification. */
+    void letGo() {
+        main.removeCallbacks(leave);
+        rest();
+    }
+
     /** Lets go of everything. */
     void end() {
+        StayService.stop(context);
         round++;
         stopTask = true;
         chosen = null;
@@ -354,6 +422,8 @@ final class Session {
                 taken = false;
                 logs.keep();
                 tell();
+                // Back to watching
+                if (mine == round) worker.post(() -> stay(mine));
             }
         });
     }
@@ -380,10 +450,7 @@ final class Session {
     }
 
     private void lost(IOException e) {
-        log.note("lost: " + e.getMessage());
-        Link old = link;
-        link = null;
-        if (old != null) old.close();
+        drop(e);
         int mine = round;
         main.post(() -> {
             if (mine != round) return;
@@ -402,24 +469,46 @@ final class Session {
                     if (found != null) found.close();
                     return;
                 }
-                link = found;
-                adapter = found.name();
-                elm = new Elm(found, log);
-                double correction = store.correction(address);
-                trusted = !Double.isNaN(correction);
-                elm.correct(trusted ? correction : 0);
-                set(Phase.CHECKING);
-                elm.begin();
-                assumed = pretending() ? 0 : store.assumed(address, Correction.assumed(adapter, elm.version()));
-                if (!trusted) elm.correct(assumed);
+                begin(found);
             }
             look(mine);
+            stay(mine);
         } catch (IOException e) {
-            if (mine == round) {
+            if (mine == round && listener == null && !pretending()) {
+                // In somebody's pocket: no new search, but maybe it was only the starter that took all the power
+                drop(e);
+                if (comeBack(mine)) worker.post(() -> run(mine));
+                else if (mine == round) main.post(leave);
+            } else if (mine == round) {
                 nap(mine, 700);
                 if (mine == round) lost(e);
             }
         }
+    }
+
+    private void drop(IOException why) {
+        log.note("lost: " + why.getMessage());
+        Link old = link;
+        link = null;
+        if (old != null) old.close();
+        driving = false;
+    }
+
+    private void begin(Link found) throws IOException {
+        link = found;
+        adapter = found.name();
+        elm = new Elm(found, log);
+        double correction = store.correction(address);
+        trusted = !Double.isNaN(correction);
+        elm.correct(trusted ? correction : 0);
+        if (phase != Phase.DONE) set(Phase.CHECKING);
+        elm.begin();
+        assumed = pretending() ? 0 : store.assumed(address, Correction.assumed(adapter, elm.version()));
+        if (!trusted) elm.correct(assumed);
+        // From here on Android has to let it live, whatever else somebody does with the phone
+        if (!pretending() && listener != null) main.post(() -> {
+            if (link == found) StayService.start(context);
+        });
     }
 
     private Link pretendLink(int mine) {
@@ -435,12 +524,7 @@ final class Session {
             step = now;
             tell();
         };
-        Check begun = Check.before(elm, progress);
-        String about = address == null ? null : store.about(address);
-        begun.adapter = adapter + (about == null || about.isEmpty() ? "" : ", " + about);
-        begun.example = pretending();
-        begun.trusted = trusted;
-        begun.assumed = trusted ? 0 : assumed;
+        Check begun = begun(progress);
         volts = begun.volts;
         tell();
         while (mine == round) {
@@ -453,17 +537,21 @@ final class Session {
                 volts = done.volts;
                 check = done;
                 store.add(done, findings, pretending());
+                store.visits(address, done.vin);
+                looked = SystemClock.elapsedRealtime();
+                driving = done.running;
                 set(Phase.DONE);
                 return;
             } catch (Elm.Silent e) {
                 if (mine != round) return;
                 sensible(begun);
                 volts = begun.volts;
+                driving = false;
                 set(Phase.NO_IGNITION);
-                nap(mine, 2500);
+                // Somebody who's waiting gets the news soon. In a pocket there's more time for the battery
+                new Watch(elm, Collections.emptySet(), where(mine)).quiet(listener != null ? 2500 : 60000);
                 if (mine != round) return;
-                double fresh = elm.volts();
-                if (!Double.isNaN(fresh)) begun.volts = volts = fresh;
+                begun.volts = volts;
                 // No engine runs in a car that's asleep
                 sensible(begun);
                 volts = begun.volts;
@@ -473,6 +561,265 @@ final class Session {
                 begun.values.clear();
             }
         }
+    }
+
+    private Check begun(Check.Progress progress) throws IOException {
+        Check begun = Check.before(elm, progress);
+        String about = address == null ? null : store.about(address);
+        begun.adapter = adapter + (about == null || about.isEmpty() ? "" : ", " + about);
+        begun.example = pretending();
+        begun.trusted = trusted;
+        begun.assumed = trusted ? 0 : assumed;
+        return begun;
+    }
+
+    // ---- Staying with the car
+
+    /** After the check, until somebody wants something else. A lost connection may come back. */
+    private void stay(int mine) {
+        while (mine == round && !taken && !pretending()) {
+            Check now = check;
+            if (phase != Phase.DONE || now == null) return;
+            try {
+                if (link == null && !comeBack(mine)) {
+                    if (mine == round) gone();
+                    return;
+                }
+                Set<Value> has = now.values.keySet();
+                new Watch(elm, has, where(mine)).run(driving);
+                return;
+            } catch (Elm.Silent e) {
+                nap(mine, 1000);
+            } catch (IOException e) {
+                if (mine != round) return;
+                drop(e);
+                tell();
+            }
+        }
+    }
+
+    /** The adapter may only have been without power for a moment, while the starter took it all. */
+    private boolean comeBack(int mine) {
+        Finder.Near near = mate;
+        BluetoothManager manager = (BluetoothManager) context.getSystemService(Context.BLUETOOTH_SERVICE);
+        if (near == null || manager == null) return false;
+        for (long end = SystemClock.elapsedRealtime() + comingBack; mine == round && SystemClock.elapsedRealtime() < end; ) {
+            nap(mine, 1500);
+            if (mine != round || obstacle(manager.getAdapter()) != null) return false;
+            Link found = null;
+            try {
+                found = open(near);
+                if (mine == round) {
+                    begin(found);
+                    tell();
+                    return true;
+                }
+            } catch (IOException | SecurityException e) {
+                log.note("not back yet: " + e.getMessage());
+                link = null;
+            }
+            if (found != null) found.close();
+        }
+        return false;
+    }
+
+    /** It's out, or somebody has gone home. */
+    private void gone() {
+        log.note("it doesn't come back");
+        drives.end();
+        logs.keep();
+        main.post(() -> {
+            if (link == null) StayService.stop(context);
+            tell();
+        });
+    }
+
+    private Watch.Where where(int mine) {
+        return new Watch.Where() {
+            private long told;
+
+            @Override
+            public boolean over() {
+                if (mine != round || taken) return true;
+                if (listener != null || pretending() || SystemClock.elapsedRealtime() - Math.max(seen, ran) < patience) return false;
+                main.removeCallbacks(leave);
+                main.post(leave);
+                return true;
+            }
+
+            @Override
+            public long now() {
+                return SystemClock.elapsedRealtime();
+            }
+
+            @Override
+            public void sleep(long millis) {
+                SystemClock.sleep(millis);
+            }
+
+            @Override
+            public StartTest test() {
+                return StartTest.with(trusted || pretending(), assumed);
+            }
+
+            @Override
+            public void volts(double now) {
+                // It jumps between two numbers all the time, and nobody wants to see that
+                if (!(Math.abs(now - volts) < 0.15)) volts = now;
+                if (SystemClock.elapsedRealtime() - told < 1000) return;
+                told = SystemClock.elapsedRealtime();
+                drives.endIfOver(System.currentTimeMillis());
+                if (phase == Phase.NO_IGNITION) tell();
+                StayService.news(context, Session.this);
+            }
+
+            @Override
+            public void started(StartTest test) throws IOException {
+                startedItself(test);
+            }
+
+            @Override
+            public void drives(List<Value> columns, double[] row) throws IOException {
+                driven(columns, row);
+            }
+
+            @Override
+            public void stopped() {
+                driving = false;
+                StayService.news(context, Session.this);
+                logs.keep();
+            }
+
+            @Override
+            public void asleep() {
+                // Now, because in a minute the phone may be too far away to know anything
+                remind();
+            }
+        };
+    }
+
+    /** Nobody has asked for a starting test, but there it is. */
+    private void startedItself(StartTest test) throws IOException {
+        long now = System.currentTimeMillis();
+        ran = SystemClock.elapsedRealtime();
+        looked = 0;
+        // At every red light a newer car does that by itself
+        if (drives.goingOn(now)) return;
+        Check known = check;
+        Set<Value> has = known == null ? new HashSet<>() : known.values.keySet();
+        double celsius = Double.NaN;
+        try {
+            if (has.isEmpty()) {
+                elm.greetCar();
+                has = Check.supported(elm);
+            }
+            celsius = Check.one(elm, Value.OUTSIDE, has);
+            if (Double.isNaN(celsius)) celsius = Check.one(elm, Value.INTAKE_AIR, has);
+        } catch (Elm.Silent e) {
+            // Then as if it was warm
+        }
+        StartResult result = StartResult.of(test, celsius, trusted || pretending(), assumed);
+        // If it was asleep until now, it's most likely the car from the last time
+        result.vin = known != null ? known.vin : address == null ? "" : store.visits(address);
+        log.note("started by itself: " + result.grade + ", tries " + result.tries + ", lowest " + Math.round(result.lowest * 100) / 100.0);
+        start = result;
+        if (pretending()) return;
+        if (store.remembers()) drives.started(result);
+        // The good ones would only fill the list. Once a week one of them is enough
+        StartResult last = store.lastStart(result.vin);
+        if (result.level() != Level.FINE || last == null || result.time - last.time > 7 * 24 * 3600 * 1000L) store.add(result, false);
+        tell();
+    }
+
+    /** The engine runs, and that's what the car said about it. */
+    private void driven(List<Value> columns, double[] row) throws IOException {
+        long now = SystemClock.elapsedRealtime();
+        if (!driving || now - ran > Drives.BREAK) rows = 0;
+        rows++;
+        driving = true;
+        ran = now;
+        if (reminded) {
+            // It was only a short stop
+            reminded = false;
+            Reminder.hide(context);
+        }
+        volts = row[0];
+        int at = columns.indexOf(Value.COOLANT);
+        coolant = at < 0 ? Double.NaN : row[at + 1];
+        Check known = check;
+        if (pretending() || known == null) return;
+        if (store.remembers()) drives.add(known.vin, !trusted, System.currentTimeMillis(), columns, row);
+        StayService.news(context, this);
+        // Once could be a disturbance, three times in a row is no chance
+        hot = coolant >= Judge.TOO_HOT ? hot + 1 : 0;
+        if (hot == 3) {
+            lookAgain();
+            if (listener == null) StayService.tooHot(context);
+        }
+        // The engine has just been started, or it has been a while: is there anything new?
+        if (rows >= 4 && (!known.running || looked == 0 || now - looked > 30 * 60000)) lookAgain();
+    }
+
+    /** The same as look(), but nobody notices anything. */
+    private void lookAgain() throws IOException {
+        looked = SystemClock.elapsedRealtime();
+        Check done;
+        try {
+            done = Check.of(elm, begun(step -> { }), step -> { });
+        } catch (Elm.Silent e) {
+            return;
+        }
+        if (!done.running) return;
+        compare(done);
+        sensible(done);
+        List<Finding> found = Judge.findings(done, codes());
+        // The list of checks is for people, so only what's new gets into it
+        Store.Entry last = store.last(done.vin);
+        if (last == null || !same(last.check, done) || last.level != Judge.level(done, found) || done.time - last.time > 7 * 24 * 3600 * 1000L) store.add(done, found, false);
+        store.visits(address, done.vin);
+        findings = found;
+        check = done;
+        tell();
+    }
+
+    /** Somebody has asked for a starting test. It belongs to the drive that comes. */
+    void tested(StartResult result) {
+        start = result;
+        store.add(result, pretending());
+        if (!pretending() && result.started && store.remembers()) drives.started(result);
+    }
+
+    private static boolean same(Check one, Check other) {
+        Set<String> codes = new HashSet<>(), others = new HashSet<>();
+        for (Code code : one.codes) codes.add(code.name + code.kind);
+        for (Code code : other.codes) others.add(code.name + code.kind);
+        return one.lamp == other.lamp && codes.equals(others);
+    }
+
+    /** All drives of this car, or an example's. The oldest first. */
+    List<Drive> drives(Check check) {
+        if (check.example) return PretendPast.drives(pretendCar(), check.time);
+        drives.endIfOver(System.currentTimeMillis());
+        return drives.of(check.vin);
+    }
+
+    List<Trend> trends(Check check) {
+        return Trend.of(drives(check));
+    }
+
+    /** Whether nobody knows anything newer about this car. */
+    boolean newest(Check check) {
+        if (check == this.check) return true;
+        Store.Entry last = store.last(check.vin);
+        return last != null && last.check == check;
+    }
+
+    /** How the car is today: this check, the starting test, and what has been changing over time. */
+    Level today(Check check, Level own) {
+        Level level = level(check, own);
+        if (!newest(check)) return level;
+        Level trends = Trend.level(trends(check));
+        return trends.compareTo(level) > 0 ? trends : level;
     }
 
     /** The car's computer measures the voltage, too. If the adapter is always too low, that comes out here. */
@@ -554,38 +901,19 @@ final class Session {
             // An old one that's paired hasn't been found by that, it may be anywhere. So nothing gets promised
             if (failures == 0 && (!near.classic || chosen != null)) set(Phase.CONNECTING);
             log.note("connecting to \"" + near.name + "\"");
-            Link open = null;
             try {
-                if (near.classic) {
-                    SppLink spp = new SppLink(near.device, near.name);
-                    open = spp;
-                    opening = spp;
-                    spp.open(log);
-                } else {
-                    BleLink ble = new BleLink(context, near.device, near.name, log);
-                    open = ble;
-                    // So that end() can interrupt it
-                    opening = ble;
-                    // Only once, and marked before: if an adapter takes that badly, it won't happen again
-                    String known = store.about(near.device.getAddress());
-                    if (known == null) store.about(near.device.getAddress(), "");
-                    ble.open(known == null);
-                    if (known == null) store.about(near.device.getAddress(), ble.about());
-                    else if (!known.isEmpty()) log.note("it's a " + known);
-                    ble.whenLost(() -> dropped(ble));
-                }
+                Link open = open(near);
                 address = near.device.getAddress();
                 store.adapter(address, near.name, near.classic);
                 picked = null;
+                mate = near;
                 return open;
             } catch (BleLink.NoAdapter e) {
-                open.close();
                 chosen = null;
                 if (mine == round) set(Phase.NO_ADAPTER);
                 return null;
             } catch (IOException | SecurityException e) {
                 log.note("not connected: " + e.getMessage());
-                if (open != null) open.close();
                 if (mine != round) return null;
                 if (near.classic && chosen == null) {
                     // It's paired, but in another car maybe. Trying takes long, so not again and again
@@ -597,11 +925,39 @@ final class Session {
                 failures++;
                 if (failures >= 2) set(Phase.CANT_CONNECT);
                 nap(mine, 1500);
-            } finally {
-                opening = null;
             }
         }
         return null;
+    }
+
+    private Link open(Finder.Near near) throws IOException {
+        Link open = null;
+        boolean good = false;
+        try {
+            if (near.classic) {
+                SppLink spp = new SppLink(near.device, near.name);
+                open = spp;
+                opening = spp;
+                spp.open(log);
+            } else {
+                BleLink ble = new BleLink(context, near.device, near.name, log);
+                open = ble;
+                // So that end() can interrupt it
+                opening = ble;
+                // Only once, and marked before: if an adapter takes that badly, it won't happen again
+                String known = store.about(near.device.getAddress());
+                if (known == null) store.about(near.device.getAddress(), "");
+                ble.open(known == null);
+                if (known == null) store.about(near.device.getAddress(), ble.about());
+                else if (!known.isEmpty()) log.note("it's a " + known);
+                ble.whenLost(() -> dropped(ble));
+            }
+            good = true;
+            return open;
+        } finally {
+            opening = null;
+            if (!good && open != null) open.close();
+        }
     }
 
     /** Searches until there's something to connect to. Null if something came in between. */
@@ -609,6 +965,7 @@ final class Session {
         if (!quietly) set(Phase.SEARCHING);
         Finder finder = new Finder(bluetooth, log);
         String known = picked != null ? picked : store.adapter();
+        Set<String> own = store.adapters();
         long start = SystemClock.elapsedRealtime(), searching = start;
         List<Finder.Near> paired;
         try {
@@ -639,26 +996,28 @@ final class Session {
                 }
                 Finder.Near wanted = chosen;
                 if (wanted != null) return wanted;
-                List<Finder.Near> likely = new ArrayList<>();
+                List<Pick.Near> candidates = new ArrayList<>();
+                boolean likely = false;
                 for (Finder.Near near : seen) {
-                    if (now - near.heard > 2500) continue;
-                    if (near.device.getAddress().equals(known)) return near;
-                    if (near.likely) likely.add(near);
+                    candidates.add(new Pick.Near(near.device.getAddress(), near.likely, near.strength, near.since, near.heard));
+                    if (near.device.getAddress().equals(picked) && now - near.heard < 2500) return near;
+                    likely |= (near.likely || own.contains(near.device.getAddress())) && now - near.heard < 2500;
                 }
-                // The usual one has a head start
-                if (!likely.isEmpty() && waited > (known == null ? 0 : 5000) && now - oldest(likely) > 1500) {
-                    // Two cars next to each other: the own one is much closer
-                    if (likely.size() == 1 || likely.get(0).strength - likely.get(1).strength > 15) return likely.get(0);
-                    set(Phase.CHOOSE);
-                }
+                // Somebody looks at the list, so nothing gets decided behind their back
+                int which = choosing ? Pick.WAIT : Pick.of(candidates, known, own, now, waited, phase == Phase.CHOOSE);
+                if (which >= 0) return seen.get(which);
+                if (which == Pick.ASK) set(Phase.CHOOSE);
                 // An old one doesn't show itself, one has to try
-                if (likely.isEmpty() && waited > 4000) {
+                if (!likely && !choosing && waited > 4000) {
                     for (Finder.Near near : paired) {
-                        if (known == null ? paired.size() == 1 : (store.adapterClassic() || picked != null) && near.device.getAddress().equals(known)) return near;
+                        String address = near.device.getAddress();
+                        if (known == null ? paired.size() == 1 : address.equals(known) && (store.adapterClassic() || picked != null)) return near;
                     }
+                    // The usual one isn't there. Maybe it's the other car
+                    for (Finder.Near near : paired) if (waited > 7000 && picked == null && own.contains(near.device.getAddress())) return near;
                 }
                 // It didn't work, and now it's silent. So it's gone, and "found" would be wrong
-                if ((phase == Phase.CONNECTING || phase == Phase.CANT_CONNECT) && waited > 3000 && likely.isEmpty()) {
+                if ((phase == Phase.CONNECTING || phase == Phase.CANT_CONNECT) && waited > 3000 && !likely) {
                     set(Phase.SEARCHING);
                     start = now;
                 }
@@ -678,11 +1037,5 @@ final class Session {
             finder.stop();
         }
         return null;
-    }
-
-    private static long oldest(List<Finder.Near> all) {
-        long oldest = Long.MAX_VALUE;
-        for (Finder.Near near : all) oldest = Math.min(oldest, near.since);
-        return oldest;
     }
 }

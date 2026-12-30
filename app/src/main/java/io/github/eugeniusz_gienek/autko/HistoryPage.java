@@ -46,7 +46,7 @@ final class HistoryPage extends Page {
                 Store.Entry newest = null;
                 // A strong battery doesn't make a car healthy, so a check counts more than a starting test
                 for (Store.Entry entry : store.entries(car)) if (newest == null || newest.check == null && entry.check != null) newest = entry;
-                Level level = newest.check == null ? newest.level : session.level(newest.check, newest.level);
+                Level level = newest.check == null ? newest.level : session.today(newest.check, newest.level);
                 String title = newest.check == null ? title(newest) : at.getString(Words.headline(level));
                 Look.add(body, Look.entry(at, Look.sign(level), Look.color(level), Cars.label(at, session, car),
                         Look.when(at, newest.time) + "\n" + title, () -> at.open(new HistoryPage(at, car))), body.getChildCount() == 1 ? 16 : 10);
@@ -57,8 +57,13 @@ final class HistoryPage extends Page {
         Look.add(body, Look.button(at, vin == null ? R.string.history_clear : R.string.history_clear_car, false, () -> new AlertDialog.Builder(at)
                 .setTitle(vin == null ? R.string.history_clear : R.string.history_clear_car).setMessage(R.string.history_clear_text)
                 .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.delete, (d, w) -> {
-                    if (vin == null) store.forgetEntries();
-                    else store.forgetEntries(vin);
+                    if (vin == null) {
+                        store.forgetEntries();
+                        session.drives.forget();
+                    } else {
+                        store.forgetEntries(vin);
+                        session.drives.forget(vin);
+                    }
                     rebuild();
                 }).show()), 22);
     }
@@ -77,6 +82,10 @@ final class HistoryPage extends Page {
             Look.add(card, Look.quiet(at, (brand.isEmpty() ? "" : brand + "\n") + at.getString(R.string.report_vin) + ": " + car), 6);
             Look.add(card, Look.button(at, session.store().carName(car).isEmpty() ? R.string.car_name : R.string.car_name_change, false, () -> name(car)), 14);
         }
+        Store.Entry newest = session.store().last(car);
+        if (newest != null) {
+            Look.add(body, Look.entry(at, R.drawable.ic_graph, R.color.accent, at.getString(R.string.over), at.getString(R.string.over_text), () -> at.open(new OverPage(at, newest.check))), 10);
+        }
         for (Store.Entry entry : session.store().entries(car)) {
             StringBuilder below = new StringBuilder();
             String title;
@@ -93,7 +102,7 @@ final class HistoryPage extends Page {
                 if (!codes.isEmpty()) below.append("\n").append(String.join(", ", codes));
             }
             Look.add(body, Look.entry(at, Look.sign(entry.level), Look.color(entry.level), title, Look.when(at, entry.time) + "\n" + below,
-                    () -> at.open(entry.check == null ? new StartPage(at, entry.start) : new ResultPage(at, entry))), body.getChildCount() == 1 ? 16 : 10);
+                    () -> at.open(entry.check == null ? new StartPage(at, entry.start) : new ResultPage(at, entry))), body.getChildCount() <= 2 ? 16 : 10);
         }
     }
 
