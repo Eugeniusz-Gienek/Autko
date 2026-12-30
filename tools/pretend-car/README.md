@@ -13,9 +13,18 @@ If you only want to try Autko, you don't need any of this: "Try without a car" i
 
 - an **ESP32-C3 "Super Mini"** or another board with an ESP32, C3, C6 or S3. They have a CAN controller inside
 - a CAN transceiver for 3.3 V, like Waveshare's **SN65HVD230** board
-- the adapter, and a power supply with 12 V for it
+- the adapter, and a power supply with 12 V for it. It can power the board as well, see below
 
 ## Wires
+
+With an ESP32-C3 "Super Mini" as the example. You look at the side with the chip, USB on top, and all the wires are on the right. The names
+of the pins are printed on the other side, there they are on the left. There are two ways to power it.
+
+### The board on USB, 12 V only for the adapter
+
+![Wiring diagram: the board gets its power over USB, the 12 V power supply only goes to the adapter](wires-usb.svg)
+
+The quickest way, good for trying it on the desk. **Never connect the 12 V to the ESP32 or the CAN board.**
 
 | ESP32-C3 | CAN board | | CAN board | Adapter |
 |---|---|---|---|---|
@@ -32,7 +41,29 @@ and RX is 4.
 | pin 16 | plus of the power supply |
 | pins 4 and 5 | minus of the power supply, **and G of the board** |
 
-The board gets its own power over USB. **Never connect the 12 V to it.**
+### One 12 V input for everything
+
+![Wiring diagram: 12 V goes to the adapter and to an LM338T, which makes 5 V for the board](wires-12v.svg)
+
+An LM338T makes 5 V for the board out of the 12 V. The wires to the CAN board and from there to the socket stay the same.
+
+| | | |
+|---|---|---|
+| | LM338T | legs down, the writing towards you, from left to right: ADJ, OUT, IN |
+| R1 | 220 Ω | between OUT and ADJ |
+| R2 | 680 Ω | between ADJ and minus |
+| C1, C2 | 470 µF, 25 V | the stripe is minus |
+| D1 | 1N4002 or a similar one | the stripe on the side of the ESP32 |
+
+- **Measure before you connect the ESP32**: about 5.1 V between OUT and minus. If it's below 2 V, R1 and R2 are swapped, or
+  R1 isn't connected. If it's about 10 V, R2 isn't connected
+- the metal back of the LM338T is connected to OUT. It must not touch minus or the 12 V, not even through a heat sink. It gets warm, a small
+  heat sink is a good idea
+- D1 lets you plug in USB at the same time, for a new program
+- the power supply can have 9 to 14.5 V. With less the ESP32 may start again and again
+- a small ready-made step-down module set to 5 V does the same as the LM338T and stays cooler. It only has to be set before the ESP32 is connected
+
+### The adapter's pins
 
 Look at the adapter's pins, the wider row on top. From left to right:
 
@@ -40,6 +71,8 @@ Look at the adapter's pins, the wider row on top. From left to right:
  8   7  [6] [5] [4]  3   2   1
 [16] 15 [14] 13  12  11  10  9
 ```
+
+A socket seen from the front is the other way round: 1 is on the top left, 16 on the bottom right.
 
 One end of the cable needs a resistor of 120 Ω between CANH and CANL. Waveshare's board has it.
 
@@ -101,6 +134,8 @@ power supply +  ──┬──▶|──▶|──┬──┬──▶|──�
 
 Three more diodes at relay B, and the battery is a very weak one: 8.6 V. Many relay boards switch on with 0 V instead of 3.3 V: that's
 a setting on the page. The relays get their 5 V from the board's pin 5V.
+
+With one 12 V input for everything, the LM338T gets its 12 V before the diodes, straight from the power supply. Only pin 16 comes after them.
 
 On another ESP32: relay A is 18 on a C6, 6 on an S3, 25 on the first ESP32, and relay B is 19, 7 and 26. The key's button is 1, on the first
 ESP32 it's 27.
