@@ -3,6 +3,11 @@
 A small ESP32 board that says it's a car, for a real OBD2 adapter. The phone talks to the real adapter over real Bluetooth, and the
 adapter talks to the board over real CAN. With two relays the voltage does what it does in a car when somebody starts the engine.
 
+![A finished one: the board, the plug for 12 V, and an adapter in the printed socket](built.jpg)
+
+*A finished one: on the orange board the ESP32-C3 and its 5 V, in blue the CAN board, in the middle the plug for the 12 V, and on the right an adapter
+in the [printed socket](#the-socket).*
+
 The board has a web page: nine stories from "healthy" to "several things", the key, fault codes, vehicle number, every value,
 and what goes over the wire at the moment.
 
