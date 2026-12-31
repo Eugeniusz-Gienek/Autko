@@ -260,6 +260,7 @@
     <string name="experts_no_car">Wartości na żywo i nagrywanie pojawią się tutaj, gdy Autko połączy się z autem. Wróć na pierwszą stronę, żeby się połączyć.</string>
     <string name="live">Wartości na żywo</string>
     <string name="live_text">Wszystko, co mówi to auto, na bieżąco</string>
+    <string name="live_silent">– oznacza, że auto zna tę wartość, ale teraz jej nie podaje. Niektóre pojawiają się dopiero, gdy silnik pracuje.</string>
     <string name="live_volts">Napięcie w gnieździe</string>
     <string name="record">Nagraj to auto</string>
     <string name="record_text">Jak rozmawia, jako plik do testowania Autka</string>

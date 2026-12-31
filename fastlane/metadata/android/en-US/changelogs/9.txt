@@ -1,0 +1,5 @@
+* Live values: asks the car again and again which values it has, so new ones appear by themselves. A dash gets explained
+* Keeps looking at the car: the answer changes by itself, and if something bad begins while you drive, you get a notification
+* Corrects adapters that measure too high, too
+* If less voltage arrives at the adapter than the car has, Autko believes the car
+* If the alternator has given up, it says "Have it checked today" instead of "soon"

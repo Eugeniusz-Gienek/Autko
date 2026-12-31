@@ -197,12 +197,26 @@ public class ScreensTest {
             Phone.readable(at, "history");
             Phone.on(() -> at.open(new ExpertsPage(at)));
             Phone.picture(at, tag + "-experts");
+            // The car has got one more since the check. It has to come by itself, and the hint stays away as long as every one says something
+            session.check.values.remove(Value.VOLTAGE);
             Phone.on(() -> at.open(new LivePage(at)));
+            Phone.wait("one more value", 10, () -> Phone.all(at).contains(ValueWords.name(at, Value.VOLTAGE)));
             SystemClock.sleep(1200);
+            assertFalse(Phone.all(at).contains(at.getString(R.string.live_silent)));
             Phone.picture(at, tag + "-live");
             assertTrue(session.taken);
             Phone.on(at::back);
             Phone.wait("live values end", 10, () -> !session.taken);
+            // This one doesn't answer any more. A dash alone would only make people wonder
+            session.check.values.put(Value.ODOMETER, 86700.0);
+            Phone.on(() -> at.open(new LivePage(at)));
+            Phone.wait("the hint", 20, () -> Phone.all(at).contains(at.getString(R.string.live_silent)));
+            assertTrue(Phone.all(at).contains(ValueWords.name(at, Value.ODOMETER) + "\n–\n"));
+            Phone.readable(at, "live values with a dash");
+            Phone.scroll(at, true);
+            Phone.picture(at, tag + "-live-silent");
+            Phone.on(at::back);
+            Phone.wait("live values end again", 10, () -> !session.taken);
         }
     }
 

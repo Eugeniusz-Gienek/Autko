@@ -439,6 +439,12 @@ final class Session {
         });
     }
 
+    /** The car tells more than at the last look, so the answer and the report should know that, too. Only for the thread that talks to the car. */
+    void more() {
+        log.note("the car has more values now");
+        lookout.soon();
+    }
+
     /** If it's still asking the car for a sign of life, a task shouldn't have to wait for that. */
     void pauseForTask() {
         if (phase == Phase.NO_IGNITION) round++;

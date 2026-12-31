@@ -260,6 +260,7 @@
     <string name="experts_no_car">Значення наживо і запис з\'являться тут, щойно Autko з\'єднається з авто. Поверніться на першу сторінку, щоб з\'єднатися.</string>
     <string name="live">Значення наживо</string>
     <string name="live_text">Усе, що каже це авто, постійно</string>
+    <string name="live_silent">– означає, що авто знає це значення, але зараз його не каже. Деякі з\'являються лише тоді, коли двигун працює.</string>
     <string name="live_volts">Напруга в роз\'ємі</string>
     <string name="record">Записати це авто</string>
     <string name="record_text">Як воно говорить, файлом для перевірки Autko</string>

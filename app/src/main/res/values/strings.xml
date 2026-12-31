@@ -264,6 +264,7 @@
     <string name="experts_no_car">Live values and recording appear here as soon as Autko is connected to a car. Go back to the first page to connect.</string>
     <string name="live">Live values</string>
     <string name="live_text">Everything this car tells, all the time</string>
+    <string name="live_silent">– means: the car has this value, but doesn\'t say it right now. Some only come when the engine runs.</string>
     <string name="live_volts">Voltage at the socket</string>
     <string name="record">Record this car</string>
     <string name="record_text">How it talks, as a file for testing Autko</string>
