@@ -67,7 +67,7 @@ An LM338T makes 5 V for the board out of the 12 V. The wires to the CAN board an
   heat sink is a good idea
 - D1 lets you plug in USB at the same time, for a new program
 - the power supply can have 9 to 14.5 V. With less the ESP32 may start again and again
-- at 12 V, all of it together with a Vgate iCar Pro S takes 85 to 130 mA, and up to 160 mA for a moment when it's switched on. So a power supply with 12 V and 0.5 A
+- at 12 V, all of it together, adapter included, takes 85 to 130 mA, and up to 160 mA for a moment when it's switched on. So a power supply with 12 V and 0.5 A
   has plenty in reserve
 
 Not every drawer has the same parts in it. These work as well:
